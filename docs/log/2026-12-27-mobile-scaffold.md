@@ -1,0 +1,51 @@
+# Mobile scaffold (Expo dev build, EAS)
+
+**Commit:** this commit · **Date:** 2026-12-27 · **Feature:** mobile foundation
+
+## What was completed
+
+- `apps/mobile`: Expo 58 + React Native 0.88 + React 19.3 + TypeScript,
+  `@rnmapbox/maps` 10 behind our own `RideMap` component (plan: Mapbox
+  Navigation SDK behind our own RN module). Targets EAS cloud builds —
+  this machine has no Android SDK.
+- `RideMap`: sets the public token, centres a `Camera` and rider
+  `PointAnnotation` on the latest fix. No token → coordinates as text.
+- Offline queue logic (`src/utils/offlineQueue.ts`): enqueue dedupes by
+  (ride, rider, seq) so replays after network loss cannot duplicate
+  points; `takeBatch` slices the oldest sync batch. Pure functions —
+  the SQLite persistence layer plugs in behind this shape next.
+- `app.json` (bundle id `com.ridecom.app`, `@rnmapbox/maps` plugin),
+  `eas.json` (development/preview/production profiles carrying the
+  `MAPBOX_DOWNLOADS_TOKEN` build secret by reference), `.env.example`
+  splitting the public `pk` token (`EXPO_PUBLIC_…`) from the secret
+  downloads token (build-time only, never bundled).
+- User-side gates cleared first: Mapbox account + payment method, three
+  tokens created (spectator `pk`, mobile `pk`, downloads `sk`), usage
+  alerts set. For 3 riders every Mapbox free tier covers usage with
+  wide headroom (Navigation metered: 100 MAU / 1,000 trips free).
+
+## How the code works
+
+- Token flow: public `pk` token reaches the client via
+  `EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN`; the secret `sk` token is referenced
+  in `eas.json` profiles as `$MAPBOX_DOWNLOADS_TOKEN` so EAS injects it
+  at build time — it never enters the bundle or the repo.
+- React is pinned to 19.3.1 to match the monorepo's hoisted copy;
+  a mismatched 19.3.0 silently broke hooks in tests (duplicate React).
+- `expo config` validates `app.json`; unit tests mock
+  `react-native`/`@rnmapbox/maps` (native build verification needs an
+  EAS login + device — pending user action, see below).
+
+## Where it lives
+
+- `apps/mobile/App.tsx`, `index.ts`, `app.json`, `eas.json`, `assets/`
+- `apps/mobile/src/components/RideMap.tsx`
+- `apps/mobile/src/utils/offlineQueue.ts`, `src/interfaces/offline.ts`
+- `UTILS.md` regenerated (mobile utils tracked)
+
+## Pending user action (build verification)
+
+1. Create Expo account; run `npx eas-cli login` (user credentials).
+2. Put tokens in gitignored env: mobile `pk` in `apps/mobile/.env`,
+   downloads `sk` as EAS secret `MAPBOX_DOWNLOADS_TOKEN`.
+3. Then: `eas build:configure` + first development build.
