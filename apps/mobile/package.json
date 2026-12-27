@@ -2,6 +2,11 @@
   "name": "@ride-com/mobile",
   "version": "0.1.0",
   "private": true,
+  "expo": {
+    "install": {
+      "exclude": ["react"]
+    }
+  },
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
