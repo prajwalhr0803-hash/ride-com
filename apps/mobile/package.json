@@ -22,6 +22,7 @@
     "@rnmapbox/maps": "^10.3.19",
     "expo": "~58.1.5",
     "expo-dev-client": "^58.0.23",
+    "expo-sqlite": "^58.0.20",
     "expo-status-bar": "~58.0.6",
     "react": "19.3.1",
     "react-native": "0.88.2"
