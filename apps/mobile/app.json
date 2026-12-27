@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "RideCom",
+    "slug": "ride-com",
+    "scheme": "ridecom",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a0a0a"
+    },
+    "ios": {
+      "bundleIdentifier": "com.ridecom.app"
+    },
+    "android": {
+      "package": "com.ridecom.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundColor": "#0a0a0a"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": ["@rnmapbox/maps"]
+  }
+}

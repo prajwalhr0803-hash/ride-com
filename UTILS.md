@@ -6,6 +6,13 @@
 <!-- New helpers go under a utils/ folder with a co-located test and a
 <!-- one-line JSDoc purpose comment. -->
 
+## apps/mobile/src/utils
+
+### offlineQueue.ts
+
+- `enqueuePoint(queue: readonly QueuedPoint[], point: QueuedPoint,): QueuedPoint[]` — Stable identity of a queued point: per-rider sequence makes replays idempotent. */
+- `takeBatch(queue: readonly QueuedPoint[], limit = 100,): ` — Take up to `limit` oldest queued points for one sync batch, plus the remaining queue.
+
 ## apps/spectator/src/utils
 
 ### watch.ts
