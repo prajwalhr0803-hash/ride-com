@@ -31,6 +31,7 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-27 | [Infra + API scaffold (step 3)](log/2026-12-27-infra-and-api.md) | this commit |
 | 2026-12-27 | [Monorepo scaffold + enforcement gates](log/2026-12-27-monorepo-scaffold.md) | `62629f2` |
 | 2026-12-27 | [Architecture and feasibility document](log/2026-12-27-architecture-doc.md) | `b594d4d` |
 
