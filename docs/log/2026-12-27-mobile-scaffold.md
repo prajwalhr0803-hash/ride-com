@@ -76,3 +76,18 @@
 - **Local debug APK built successfully (9m 22s)**: bypasses the EAS
   Maven 429 incident entirely. Install: `adb install -r` the APK or
   transfer it to the phone.
+
+## Offline-navigation prototype, code side (same day)
+
+- `src/utils/offlineCorridor.ts`: route points → padded bounding box
+  (default 2 km padding, equirectangular approximation) in Mapbox
+  NE/SW order. Pure and unit-tested incl. empty-route rejection.
+- `src/maps/offlinePacks.ts`: wraps `Mapbox.offlineManager.createPack`
+  (street style, zoom 10–16, progress callback), token-required.
+- App shell gains a "Download offline area" button wired to both,
+  anchored on the latest queued fix (fallback: Bengaluru centre until
+  GPS exists). JS-only change — reaches the installed debug APK via
+  Metro reload, no native rebuild. On-device pack download under
+  airplane mode remains the pending manual verification (user deferred
+  phone testing; Metro LAN reachability from the phone also pending —
+  tunnel mode is the fallback).
