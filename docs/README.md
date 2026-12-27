@@ -39,6 +39,8 @@ No code or behaviour change lands without one.
 - Skills: `@prajwalraopersonal/agent-skills` 0.4.0 — 50 skills installed to
   `~/.agents/skills`, `~/.config/opencode/skills`, `~/.claude/skills`; RTK
   plugin and hook registered.
-- Remote: private GitHub repo `prajwalhr0803-hash/ride-com`, branch `main`.
-- Branch protection: blocked on the free plan for private repos — the local
-  pre-commit hook is the active enforcement until the repo plan changes.
+- Remote: public GitHub repo `prajwalhr0803-hash/ride-com`, branch `main`.
+- Branch protection on `main`: required status check `test` with
+  `enforce_admins` — a push is held until CI passes and rejected when it
+  fails (verified with a deliberately failing test, GH006). Escape hatch:
+  `gh api -X DELETE repos/:owner/ride-com/branches/main/protection`.
