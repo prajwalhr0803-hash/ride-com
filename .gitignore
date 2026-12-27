@@ -14,6 +14,10 @@ ios/
 .env.*
 !.env.example
 
+# agent tooling (per-machine skills, not repo code)
+.agents/
+skills-lock.json
+
 # misc
 *.log
 .DS_Store

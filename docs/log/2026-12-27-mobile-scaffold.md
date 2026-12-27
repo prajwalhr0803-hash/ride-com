@@ -43,9 +43,13 @@
 - `apps/mobile/src/utils/offlineQueue.ts`, `src/interfaces/offline.ts`
 - `UTILS.md` regenerated (mobile utils tracked)
 
-## Pending user action (build verification)
+## EAS project linked (same day)
 
-1. Create Expo account; run `npx eas-cli login` (user credentials).
-2. Put tokens in gitignored env: mobile `pk` in `apps/mobile/.env`,
-   downloads `sk` as EAS secret `MAPBOX_DOWNLOADS_TOKEN`.
-3. Then: `eas build:configure` + first development build.
+- User logged in via `eas-cli login` (account `prajwalrao2003`).
+- `eas build:configure` created `@prajwalrao2003/ride-com`; `projectId`
+  recorded in `app.json` `extra.eas`.
+- Tokens placed in gitignored `.env` files (spectator + mobile);
+  downloads `sk` token set as EAS env secret `MAPBOX_DOWNLOADS_TOKEN`
+  (visibility secret, all environments) from the local `.env` value —
+  never printed, never committed.
+- Remaining: first development build on a device (next step).

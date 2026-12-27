@@ -25,6 +25,13 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["@rnmapbox/maps"]
+    "plugins": [
+      "@rnmapbox/maps"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5b1729c0-fb48-44a0-9153-297f7cc7e552"
+      }
+    }
   }
 }
