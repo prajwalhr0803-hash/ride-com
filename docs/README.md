@@ -31,6 +31,7 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-27 | [Auth guard on ride and share endpoints](log/2026-12-27-auth-guard-endpoints.md) | pending |
 | 2026-12-27 | [Live tracking sync endpoint (POST /rides/{id}/sync)](log/2026-12-27-live-tracking-sync.md) | pending |
 | 2026-12-27 | [Google OAuth login endpoint (POST /auth/google)](log/2026-12-27-google-oauth-login.md) | `eb9f0ff` |
 | 2026-12-27 | [On-device wake-word detector that only listens during a ride](log/2026-12-27-wake-word-detector.md) | `4e451fc` |
