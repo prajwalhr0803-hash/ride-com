@@ -53,3 +53,13 @@
   (visibility secret, all environments) from the local `.env` value —
   never printed, never committed.
 - Remaining: first development build on a device (next step).
+
+## First EAS build attempts (same day)
+
+- Added `expo-dev-client` (development builds require it) and
+  `apps/mobile/.easignore` (excludes local `.env` from build uploads —
+  secrets travel via EAS env vars only).
+- Two development builds ran; both failed in Gradle resolving Expo
+  Maven modules with HTTP 429 (Maven Central rate limiting; EAS status
+  page flagged degraded dependency downloads). Not a code, token or
+  config error — retry when upstream recovers.
