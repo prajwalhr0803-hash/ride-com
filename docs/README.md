@@ -31,6 +31,7 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-27 | [Google OAuth login endpoint (POST /auth/google)](log/2026-12-27-google-oauth-login.md) | `eb9f0ff` |
 | 2026-12-27 | [On-device wake-word detector that only listens during a ride](log/2026-12-27-wake-word-detector.md) | `4e451fc` |
 | 2026-12-27 | [Background location tracker queued to SQLite store](log/2026-12-27-background-location-tracker.md) | `66dbe98` |
 | 2026-12-27 | [Mobile scaffold (Expo dev build, EAS)](log/2026-12-27-mobile-scaffold.md) | this commit |
