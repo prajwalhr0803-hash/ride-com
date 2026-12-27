@@ -63,3 +63,16 @@
   Maven modules with HTTP 429 (Maven Central rate limiting; EAS status
   page flagged degraded dependency downloads). Not a code, token or
   config error — retry when upstream recovers.
+- Local build workaround (no sudo): Temurin JDK 17 + Android SDK 36
+  installed user-space under `~/.local/toolchain-ridecom` (persistent;
+  `/tmp` does not survive restarts). `expo prebuild` generated
+  `android/` (gitignored); android/ios scripts now use
+  `expo run:android|ios`.
+- Downloads token bug found by the local build: the original `sk`
+  token returned 401 from Mapbox Maven despite `DOWNLOADS:READ` shown
+  in console (stale/wrong token in `.env`). A fresh token works (200);
+  EAS secret re-set from `.env`. Lesson: verify tokens against the
+  Maven endpoint before debugging scopes.
+- **Local debug APK built successfully (9m 22s)**: bypasses the EAS
+  Maven 429 incident entirely. Install: `adb install -r` the APK or
+  transfer it to the phone.
