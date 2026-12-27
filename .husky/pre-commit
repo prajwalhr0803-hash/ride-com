@@ -1,0 +1,6 @@
+# Local gate — the commit is refused if any step fails.
+# Switch to affected-workspace tests if the full suite gets slow.
+npm run lint
+npm run check:tests
+npm run utils:tracker:check
+npm test

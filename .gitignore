@@ -1,0 +1,22 @@
+# deps / build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# expo / native
+.expo/
+android/
+ios/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# misc
+*.log
+.DS_Store
+
+# husky runtime
+.husky/_

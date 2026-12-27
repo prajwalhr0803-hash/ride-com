@@ -1,0 +1,31 @@
+{
+  "name": "ride-com",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Group ride app monorepo: mobile, api, spectator, assistant",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm run test:scripts && npm run test --workspaces --if-present",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
+    "lint": "eslint .",
+    "check:tests": "node scripts/check-tests.mjs",
+    "utils:tracker": "node scripts/track-utils.mjs",
+    "utils:tracker:check": "node scripts/track-utils.mjs --check",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "husky": "^9.1.7",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}
