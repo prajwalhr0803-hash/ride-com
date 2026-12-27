@@ -1,10 +1,18 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 import { OAuth2Client } from "google-auth-library";
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 
 import { PrismaService } from "../prisma/prisma.service";
 import type { GoogleLoginOutput } from "../interfaces/auth-inputs";
+
+/** How long a login session token is valid. The client re-auths on expiry. */
+export const SESSION_TTL_SECONDS = 24 * 60 * 60;
+
+/** Session tokens are single-issue opaque strings; only the hash is stored. */
+export function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
 
 /** Verifies a Google ID token and issues a session token for the user. */
 @Injectable()
@@ -24,7 +32,7 @@ export class AuthService {
 
   /**
    * Verify a Google ID token, find or create the user, and issue a session token.
-   * Session persistence (token hash + expiry) is a follow-up with its own migration.
+   * The token hash is stored with an expiry so the client can be re-authenticated.
    */
   async loginGoogle(idToken: string): Promise<GoogleLoginOutput> {
     let ticket;
@@ -47,9 +55,32 @@ export class AuthService {
       user = await this.prisma.user.create({ data: { googleSub, name } });
     }
     const accessToken = randomBytes(32).toString("base64url");
+    await this.prisma.session.create({
+      data: {
+        userId: user.id,
+        tokenHash: hashToken(accessToken),
+        expiresAt: new Date(Date.now() + SESSION_TTL_SECONDS * 1000),
+      },
+    });
     return {
       accessToken,
       user: { id: user.id, googleSub: user.googleSub, name: user.name },
     };
+  }
+
+  /** Validate a session token and return the owning user, or throw if invalid/expired. */
+  async validateSession(accessToken: string) {
+    const tokenHash = hashToken(accessToken);
+    const session = await this.prisma.session.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+    if (!session) {
+      throw new UnauthorizedException("Invalid session token");
+    }
+    if (session.expiresAt.getTime() < Date.now()) {
+      throw new UnauthorizedException("Session token expired");
+    }
+    return session.user;
   }
 }

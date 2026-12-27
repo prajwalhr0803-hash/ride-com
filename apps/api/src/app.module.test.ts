@@ -6,14 +6,16 @@ import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { RidesModule } from "./rides/rides.module";
 import { SharesModule } from "./shares/shares.module";
+import { SyncModule } from "./sync/sync.module";
 
 describe("AppModule", () => {
-  it("imports Prisma, Health, Rides, Shares and Auth modules", () => {
+  it("imports Prisma, Health, Rides, Shares, Auth and Sync modules", () => {
     const imports = Reflect.getMetadata("imports", AppModule) as unknown[];
     expect(imports).toContain(PrismaModule);
     expect(imports).toContain(HealthModule);
     expect(imports).toContain(RidesModule);
     expect(imports).toContain(SharesModule);
     expect(imports).toContain(AuthModule);
+    expect(imports).toContain(SyncModule);
   });
 });
