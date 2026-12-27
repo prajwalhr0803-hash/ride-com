@@ -17,6 +17,22 @@ vi.mock("./api/watchClient", () => ({
   },
 }));
 
+vi.mock("mapbox-gl", () => ({
+  default: {
+    accessToken: "",
+    Map: vi.fn(function () {
+      return { flyTo: vi.fn(), remove: vi.fn() };
+    }),
+    Marker: vi.fn(function () {
+      const marker = {
+        setLngLat: vi.fn(() => marker),
+        addTo: vi.fn(() => marker),
+      };
+      return marker;
+    }),
+  },
+}));
+
 import { App } from "./App";
 
 function makeView(overrides: Partial<WatchView> = {}): WatchView {
