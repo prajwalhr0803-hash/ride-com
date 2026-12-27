@@ -4,6 +4,7 @@ import { AppModule } from "./app.module";
 import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { RidesModule } from "./rides/rides.module";
+import { SharesModule } from "./shares/shares.module";
 
 describe("AppModule", () => {
   it("imports Prisma, Health and Rides modules", () => {
@@ -11,5 +12,6 @@ describe("AppModule", () => {
     expect(imports).toContain(PrismaModule);
     expect(imports).toContain(HealthModule);
     expect(imports).toContain(RidesModule);
+    expect(imports).toContain(SharesModule);
   });
 });
