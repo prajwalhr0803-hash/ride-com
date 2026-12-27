@@ -8,6 +8,13 @@
 
 ## apps/mobile/src/utils
 
+### offlineCorridor.ts
+
+- `corridorBounds(points: readonly LatLng[], paddingM: number = DEFAULT_CORRIDOR_PADDING_M,): GeoBounds` — Bounding box of route points padded by `paddingM` metres on every side, ready for an offline pack.
+- `DEFAULT_CORRIDOR_PADDING_M` — Metres per degree of latitude (approx, good enough for corridor padding). */
+
+## apps/mobile/src/utils
+
 ### offlineQueue.ts
 
 - `enqueuePoint(queue: readonly QueuedPoint[], point: QueuedPoint,): QueuedPoint[]` — Stable identity of a queued point: per-rider sequence makes replays idempotent. */
