@@ -31,8 +31,9 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
-| 2026-12-27 | [Auth guard on ride and share endpoints](log/2026-12-27-auth-guard-endpoints.md) | pending |
-| 2026-12-27 | [Live tracking sync endpoint (POST /rides/{id}/sync)](log/2026-12-27-live-tracking-sync.md) | pending |
+| 2026-12-27 | [Auth guard on ride and share endpoints](log/2026-12-27-auth-guard-endpoints.md) | `95b4fd9` |
+| 2026-12-27 | [Live tracking sync endpoint (POST /rides/{id}/sync)](log/2026-12-27-live-tracking-sync.md) | `444fc59` |
+| 2026-12-27 | [WebSocket live tracking gateway](log/2026-12-27-live-tracking-gateway.md) | `6b4c4dd` |
 | 2026-12-27 | [Google OAuth login endpoint (POST /auth/google)](log/2026-12-27-google-oauth-login.md) | `eb9f0ff` |
 | 2026-12-27 | [On-device wake-word detector that only listens during a ride](log/2026-12-27-wake-word-detector.md) | `4e451fc` |
 | 2026-12-27 | [Background location tracker queued to SQLite store](log/2026-12-27-background-location-tracker.md) | `66dbe98` |
