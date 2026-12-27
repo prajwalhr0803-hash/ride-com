@@ -1,5 +1,6 @@
 import { UnauthorizedException } from "@nestjs/common";
 import { OAuth2Client } from "google-auth-library";
+import { createHash } from "node:crypto";
 
 import type { PrismaService } from "../prisma/prisma.service";
 import { AuthService } from "./auth.service";
@@ -17,6 +18,10 @@ function makePrisma() {
     user: {
       findUnique: jest.fn(),
       create: jest.fn(),
+    },
+    session: {
+      create: jest.fn(),
+      findUnique: jest.fn(),
     },
   };
 }
@@ -68,6 +73,13 @@ describe("AuthService.loginGoogle", () => {
     expect(result.accessToken).toHaveLength(43); // base64url of 32 bytes
     expect(result.user).toEqual({ id: "u1", googleSub: "g1", name: "Rider One" });
     expect(prisma.user.create).not.toHaveBeenCalled();
+    expect(prisma.session.create).toHaveBeenCalledWith({
+      data: {
+        userId: "u1",
+        tokenHash: expect.any(String),
+        expiresAt: expect.any(Date),
+      },
+    });
   });
 
   it("creates the user when googleSub is not yet registered", async () => {
@@ -90,6 +102,13 @@ describe("AuthService.loginGoogle", () => {
       data: { googleSub: "g2", name: "New Rider" },
     });
     expect(result.user).toEqual({ id: "u2", googleSub: "g2", name: "New Rider" });
+    expect(prisma.session.create).toHaveBeenCalledWith({
+      data: {
+        userId: "u2",
+        tokenHash: expect.any(String),
+        expiresAt: expect.any(Date),
+      },
+    });
   });
 
   it("rejects an invalid Google ID token", async () => {
@@ -116,5 +135,60 @@ describe("AuthService.loginGoogle", () => {
       UnauthorizedException,
     );
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+});
+
+describe("AuthService.validateSession", () => {
+  it("returns the user for a valid unexpired session token", async () => {
+    const prisma = makePrisma();
+    const client = makeClient();
+    const service = makeService(prisma, client);
+    const token = "valid-token-1";
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    prisma.session.findUnique.mockResolvedValue({
+      id: "s1",
+      userId: "u1",
+      tokenHash,
+      expiresAt: new Date(Date.now() + 60_000),
+      user: { id: "u1", googleSub: "g1", name: "Rider One" },
+    });
+
+    const user = await service.validateSession(token);
+
+    expect(prisma.session.findUnique).toHaveBeenCalledWith({
+      where: { tokenHash },
+      include: { user: true },
+    });
+    expect(user).toEqual({ id: "u1", googleSub: "g1", name: "Rider One" });
+  });
+
+  it("rejects an unknown session token", async () => {
+    const prisma = makePrisma();
+    const client = makeClient();
+    const service = makeService(prisma, client);
+    prisma.session.findUnique.mockResolvedValue(null);
+
+    await expect(service.validateSession("unknown-token")).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it("rejects an expired session token", async () => {
+    const prisma = makePrisma();
+    const client = makeClient();
+    const service = makeService(prisma, client);
+    const token = "expired-token-1";
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    prisma.session.findUnique.mockResolvedValue({
+      id: "s2",
+      userId: "u1",
+      tokenHash,
+      expiresAt: new Date(Date.now() - 60_000),
+      user: { id: "u1", googleSub: "g1", name: "Rider One" },
+    });
+
+    await expect(service.validateSession(token)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
   });
 });
