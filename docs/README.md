@@ -31,6 +31,7 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-27 | [Background location tracker queued to SQLite store](log/2026-12-27-background-location-tracker.md) | `66dbe98` |
 | 2026-12-27 | [Mobile scaffold (Expo dev build, EAS)](log/2026-12-27-mobile-scaffold.md) | this commit |
 | 2026-12-27 | [Spectator viewer + share links](log/2026-12-27-spectator-and-shares.md) | this commit |
 | 2026-12-27 | [Infra + API scaffold (step 3)](log/2026-12-27-infra-and-api.md) | this commit |
