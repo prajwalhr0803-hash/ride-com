@@ -2,7 +2,7 @@ import { RidesController } from "./rides.controller";
 import { RidesService } from "./rides.service";
 
 describe("RidesController", () => {
-  it("delegates create, join and get to RidesService", async () => {
+  it("delegates create, join and get to RidesService with the authenticated user", async () => {
     const service = {
       createRide: jest.fn().mockResolvedValue("created"),
       joinRide: jest.fn().mockResolvedValue("joined"),
@@ -11,19 +11,22 @@ describe("RidesController", () => {
     const controller = new RidesController(
       service as unknown as RidesService,
     );
+    const req = { user: { id: "u1" } };
 
     await expect(
-      controller.createRide({ creatorId: "u1", joinCode: "ABC123" }),
+      controller.createRide(req, { creatorId: "u1", joinCode: "ABC123" }),
     ).resolves.toBe("created");
     await expect(
-      controller.joinRide("ride-1", { userId: "u2" }),
+      controller.joinRide(req, "ride-1", { userId: "u2" }),
     ).resolves.toBe("joined");
     await expect(controller.getRide("ride-1")).resolves.toBe("ride");
     expect(service.createRide).toHaveBeenCalledWith({
       creatorId: "u1",
       joinCode: "ABC123",
     });
-    expect(service.joinRide).toHaveBeenCalledWith("ride-1", { userId: "u2" });
+    expect(service.joinRide).toHaveBeenCalledWith("ride-1", {
+      userId: "u1",
+    });
     expect(service.getRide).toHaveBeenCalledWith("ride-1");
   });
 });
