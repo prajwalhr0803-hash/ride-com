@@ -25,6 +25,11 @@ instructions from the project owner.
    `docs/README.md` index. Write it in the same commit.
 7. **MCP/agent items** belong to the `apps/assistant` microservice (build
    phase 4 — not scaffolded yet).
+8. **Tech stack and architecture come from the plan document.** For any stack
+   or architecture decision, use the Recommendation column of
+   `Group ride app architecture and feasibility.md` (the feasibility table).
+   Never substitute a provider or approach the document recommends against.
+   Choices it leaves open (ORM, test runner, monorepo tooling) are free.
 
 ## Commands
 
@@ -45,6 +50,26 @@ instructions from the project owner.
 - `infra/`, `prototypes/` — planned; prototypes are disposable risk spikes.
 - `Group ride app architecture and feasibility.md` — canonical plan; its
   tables drive the constants in `packages/shared/src/constants`.
+
+## Tech stack (locked by the plan document)
+
+The feasibility doc's Recommendation column decides these. Do not deviate:
+
+- **Maps / navigation / offline:** Mapbox — Navigation SDK behind our own RN
+  module; offline via a corridor tile + routing-data download. Not Google Maps.
+- **Backend:** NestJS + TypeScript. **Data:** Postgres + PostGIS (rides,
+  history); Redis for live server state only.
+- **On-device:** SQLite on the phone (route, offline queue, last known
+  riders). Offline caching lives on the phone, never in server Redis.
+- **Live tracking:** WebSocket, HTTPS sync fallback, on-device queue.
+- **Voice intercom:** LiveKit (WebRTC).
+- **Assistant:** Gemini Live API via a short-lived token from our API; fixed
+  commands on-device. No Spotify API — jam = native Spotify Jam links; media
+  control = Android system media controls.
+- **Auth:** Google OAuth 2.0 PKCE (+ Sign in with Apple for iOS).
+- **Mobile:** Expo development build (or bare RN); Expo Go can't load the
+  native modules.
+- **Spectator:** expiring-link web page (Mapbox GL JS), server-verified token.
 
 ## Setup gates (user actions)
 
