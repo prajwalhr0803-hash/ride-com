@@ -45,8 +45,9 @@ instructions from the project owner.
 
 - `packages/shared` — cross-app contracts: `interfaces/`, `constants/`,
   `utils/`.
-- `apps/` (planned): `mobile` (Expo dev build), `api` (NestJS + Prisma),
-  `spectator` (Vite web viewer), `assistant` (MCP microservice, phase 4).
+- `apps/`: `api` (NestJS + Prisma — scaffolded, step 3), `mobile` (Expo dev
+  build, planned), `spectator` (Vite web viewer, planned), `assistant` (MCP
+  microservice, phase 4).
 - `infra/`, `prototypes/` — planned; prototypes are disposable risk spikes.
 - `Group ride app architecture and feasibility.md` — canonical plan; its
   tables drive the constants in `packages/shared/src/constants`.

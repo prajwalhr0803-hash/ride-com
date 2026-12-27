@@ -15,6 +15,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run prisma:generate --workspace=@ride-com/api
       - run: npm run lint
       - run: npm run check:tests
       - run: npm run utils:tracker:check

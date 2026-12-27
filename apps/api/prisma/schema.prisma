@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String   @id @default(uuid()) @db.Uuid
+  googleSub           String   @unique @map("google_sub")
+  name                String
+  emergencyContacts   Json     @default("[]") @map("emergency_contacts")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  createdRides        Ride[]         @relation("RideCreator")
+  memberships         RideMember[]
+  stopsAdded          Stop[]         @relation("StopAddedBy")
+  locationPoints      LocationPoint[]
+  events              RideEvent[]
+  shareLinks          ShareLink[]
+
+  @@map("users")
+}
+
+model Ride {
+  id            String   @id @default(uuid()) @db.Uuid
+  creatorId     String   @map("creator_id") @db.Uuid
+  status        String   @default("planned")
+  joinCode      String   @unique @map("join_code")
+  routeGeometry Unsupported("geometry(LineString,4326)")? @map("route_geometry")
+  createdAt     DateTime @default(now()) @map("created_at")
+  endedAt       DateTime? @map("ended_at")
+
+  creator       User           @relation("RideCreator", fields: [creatorId], references: [id])
+  members       RideMember[]
+  stops         Stop[]
+  locationPoints LocationPoint[]
+  events        RideEvent[]
+  shareLinks    ShareLink[]
+
+  @@map("rides")
+}
+
+model RideMember {
+  rideId   String   @map("ride_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  role     String   @default("member")
+  joinedAt DateTime @default(now()) @map("joined_at")
+
+  ride     Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  user     User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([rideId, userId])
+  @@map("ride_members")
+}
+
+model Stop {
+  id        String   @id @default(uuid()) @db.Uuid
+  rideId    String   @map("ride_id") @db.Uuid
+  placeId   String?  @map("place_id")
+  type      String
+  position  Unsupported("geometry(Point,4326)") @map("position")
+  addedBy   String   @map("added_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  ride      Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  addedByUser User @relation("StopAddedBy", fields: [addedBy], references: [id])
+
+  @@map("stops")
+}
+
+model LocationPoint {
+  rideId     String   @map("ride_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  recordedAt DateTime @map("recorded_at")
+  seq        Int
+  position   Unsupported("geometry(Point,4326)") @map("position")
+
+  ride       Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([rideId, userId, seq])
+  @@index([rideId, recordedAt])
+  @@map("location_points")
+}
+
+model RideEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  rideId    String   @map("ride_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  type      String
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  ride      Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  user      User @relation(fields: [userId], references: [id])
+
+  @@index([rideId, createdAt])
+  @@map("ride_events")
+}
+
+model ShareLink {
+  id         String    @id @default(uuid()) @db.Uuid
+  rideId     String    @map("ride_id") @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  ride       Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("share_links")
+}
