@@ -48,7 +48,9 @@ export function StopsView({
       </View>
       <Text style={styles.listTitle}>Stops ({stops.length})</Text>
       {stops.length === 0 ? (
-        <Text style={styles.empty}>No stops yet. Add one below.</Text>
+        <Text style={styles.empty}>
+          No stops yet. Start tracking, then add one below.
+        </Text>
       ) : (
         stops.map((stop) => (
           <View key={stop.id} style={styles.stopRow}>
@@ -70,7 +72,7 @@ export function StopsView({
         autoCapitalize="none"
       />
       <TouchableOpacity
-        style={[styles.button, busy && styles.disabled]}
+        style={[styles.button, (busy || !latestFix) && styles.buttonDisabled]}
         disabled={busy || !latestFix}
         onPress={() => {
           if (!latestFix) return;
@@ -127,8 +129,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: "center",
+    minHeight: 44,
+    opacity: 1,
   },
-  disabled: { opacity: 0.5 },
+  buttonDisabled: {
+    opacity: 0.5,
+  },
   buttonText: { color: "#ffffff", fontSize: 16, fontWeight: "600" },
   error: { color: "#f87171", fontSize: 14 },
 });

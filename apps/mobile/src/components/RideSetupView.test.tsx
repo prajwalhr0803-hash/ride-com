@@ -47,7 +47,7 @@ describe("RideSetupView", () => {
       <RideSetupView userName="Asha" onCreateRide={onCreateRide} onJoinRide={vi.fn()} />,
     );
     expect(screen.getByText("Signed in as Asha")).toBeTruthy();
-    fireEvent.change(screen.getByPlaceholderText("New ride join code"), {
+    fireEvent.change(screen.getByPlaceholderText("e.g. ABCD-1234"), {
       target: { value: "abc123" },
     });
     fireEvent.click(screen.getByText("Create ride"));
@@ -59,7 +59,7 @@ describe("RideSetupView", () => {
     render(
       <RideSetupView userName="Asha" onCreateRide={vi.fn()} onJoinRide={onJoinRide} />,
     );
-    fireEvent.change(screen.getByPlaceholderText("Ride ID to join"), {
+    fireEvent.change(screen.getByPlaceholderText("e.g. ride-9f2a"), {
       target: { value: "ride-9" },
     });
     fireEvent.click(screen.getByText("Join ride"));

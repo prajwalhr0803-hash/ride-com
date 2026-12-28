@@ -150,7 +150,7 @@ async function renderToRideShell() {
   render(<App />);
   fireEvent.click(screen.getByText("Sign in with Google"));
   fireEvent.change(
-    await screen.findByPlaceholderText("New ride join code"),
+    await screen.findByPlaceholderText("e.g. ABCD-1234"),
     { target: { value: "ABC123" } },
   );
   fireEvent.click(screen.getByText("Create ride"));
