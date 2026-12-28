@@ -32,7 +32,7 @@ export function LoginView({
       </TouchableOpacity>
       {!googleReady && (
         <Text style={styles.error}>
-          Sign-in is not configured yet. Check the API settings and try again.
+          Google sign-in is not configured for this platform. Add its client ID to the mobile .env file.
         </Text>
       )}
       {!!error && <Text style={styles.error}>{error}</Text>}
