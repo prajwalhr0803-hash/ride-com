@@ -118,8 +118,12 @@ export function useApp(): UseAppReturn {
     try {
       const id = await action(session.accessToken);
       setRideId(id);
-    } catch {
-      setError(failMessage);
+    } catch (error) {
+      setError(
+        error instanceof Error && error.message
+          ? error.message
+          : failMessage,
+      );
     } finally {
       setBusy(false);
     }

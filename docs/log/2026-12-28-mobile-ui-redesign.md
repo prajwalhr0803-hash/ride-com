@@ -50,11 +50,27 @@
 - `apps/mobile/src/components/LoginView.test.tsx`
 - `apps/mobile/src/components/RideSetupView.test.tsx`
 - `apps/mobile/App.test.tsx`
+- `apps/mobile/src/components/ErrorBoundary.tsx` (new) — React class error
+  boundary that catches render errors in child components (e.g. Mapbox native
+  map failing on incompatible GPU drivers) and shows a fallback UI instead of
+  crashing the whole screen.
+- `apps/mobile/src/components/ErrorBoundary.test.tsx` (new) — co-located test
+  for the error boundary.
+- `apps/mobile/src/components/MainView.tsx` — wraps RideMap in ErrorBoundary
+  with a "Map view unavailable on this device" fallback; wraps
+  NavigationService creation in try-catch so a Mapbox driver init failure
+  doesn't crash the screen; all navigation calls null-guarded.
 
 ## Verification
 
-- `npm test`: 159 mobile tests pass (155 before + 4 new styles tests).
+- `npm test`: 162 mobile tests pass (+7 since redesign commit).
 - `npm run lint`: no issues; all files under the 250-line cap.
 - `npm run typecheck --workspaces --if-present`: clean.
-- `npm run check:tests`: OK (82 source files, all tested).
+- `npm run check:tests`: OK (83 source files, all tested).
 - `npm run utils:tracker:check`: OK.
+
+## Follow-up (not in this commit)
+
+- Duplicate join code now returns **"Invite code already taken."** from the
+  API (ConflictException on Prisma P2002) and surfaces in the client's error
+  state instead of a generic fallback.

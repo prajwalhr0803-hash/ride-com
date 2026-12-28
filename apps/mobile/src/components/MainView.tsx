@@ -8,6 +8,7 @@ import { NavigationService, type Coordinate } from "../navigation/navigation";
 import type { NavigationState, Route } from "../navigation/types";
 import type { RoutePlan } from "../route/route";
 import { ActionButtons } from "./ActionButtons";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { RideMap } from "./RideMap";
 import { RideMapChrome } from "./RideMapChrome";
 import { RideNavigationPanel } from "./RideNavigationPanel";
@@ -49,17 +50,19 @@ export function MainView({
   navigationService,
 }: MainViewProps) {
   const insets = useSafeAreaInsets();
-  const navigation = useMemo(
-    () =>
-      navigationService ??
-      new NavigationService(new MapboxNavigationDriver(accessToken)),
-    [accessToken, navigationService],
-  );
+  const navigation = useMemo(() => {
+    if (navigationService) return navigationService;
+    try {
+      return new NavigationService(new MapboxNavigationDriver(accessToken));
+    } catch {
+      return null;
+    }
+  }, [accessToken, navigationService]);
   const [navigationState, setNavigationState] = useState<NavigationState>(
-    () => navigation.getState(),
+    () => navigation?.getState() ?? { status: "idle", currentLegIndex: 0, currentStepIndex: 0, distanceToNextTurnMeters: 0, distanceRemainingMeters: 0, durationRemainingSeconds: 0 },
   );
   const [plannedRoute, setPlannedRoute] = useState<Route | null>(
-    () => navigation.getRoute(),
+    () => navigation?.getRoute() ?? null,
   );
   const [destination, setDestination] = useState<Coordinate | null>(null);
   const [focusedCoordinate, setFocusedCoordinate] = useState<Coordinate | null>(
@@ -69,12 +72,13 @@ export function MainView({
   const [planPending, setPlanPending] = useState(false);
   const [planning, setPlanning] = useState(false);
   const [navigationActive, setNavigationActive] = useState(
-    () => navigation.isNavigating(),
+    () => navigation?.isNavigating() ?? false,
   );
   const [hasNavigated, setHasNavigated] = useState(false);
   const [navigationMessage, setNavigationMessage] = useState("");
 
   useEffect(() => {
+    if (!navigation) return;
     const unsubscribe = navigation.onRouteProgress(setNavigationState);
     return () => {
       unsubscribe();
@@ -88,7 +92,7 @@ export function MainView({
     setPlanning(true);
     setNavigationMessage("");
     void navigation
-      .planRoute([position.lng, position.lat], destination)
+      ?.planRoute([position.lng, position.lat], destination)
       .then(setPlannedRoute)
       .catch((error: unknown) => {
         setNavigationMessage(errorMessage(error, "Could not plan this route."));
@@ -103,7 +107,7 @@ export function MainView({
     });
 
   const selectDestination = (coordinate: Coordinate) => {
-    if (navigation.getRoute()) navigation.stopNavigation();
+    if (navigation?.getRoute()) navigation.stopNavigation();
     setPlannedRoute(null);
     setDestination(coordinate);
     setSelectingDestination(false);
@@ -116,7 +120,7 @@ export function MainView({
   const startNavigation = () => {
     setNavigationMessage("");
     void navigation
-      .startNavigation()
+      ?.startNavigation()
       .then(() => {
         setNavigationActive(true);
         setHasNavigated(true);
@@ -127,12 +131,12 @@ export function MainView({
   };
 
   const exitNavigation = () => {
-    navigation.exitNavigation();
+    navigation?.exitNavigation();
     setNavigationActive(false);
   };
 
   const clearRoute = () => {
-    navigation.stopNavigation();
+    navigation?.stopNavigation();
     setNavigationActive(false);
     setPlannedRoute(null);
     setDestination(null);
@@ -141,18 +145,20 @@ export function MainView({
 
   return (
     <View style={styles.root}>
-      <RideMap
-        accessToken={accessToken}
-        position={position}
-        route={plannedRoute}
-        destination={destination}
-        navigationActive={navigationActive}
-        selectingDestination={selectingDestination}
-        focusedCoordinate={focusedCoordinate}
-        onLocate={locate}
-        onRecenter={() => navigation.setCameraState("following")}
-        onSelectDestination={selectDestination}
-      />
+      <ErrorBoundary fallback="Map view unavailable on this device.">
+        <RideMap
+          accessToken={accessToken}
+          position={position}
+          route={plannedRoute}
+          destination={destination}
+          navigationActive={navigationActive}
+          selectingDestination={selectingDestination}
+          focusedCoordinate={focusedCoordinate}
+          onLocate={locate}
+          onRecenter={() => navigation?.setCameraState("following")}
+          onSelectDestination={selectDestination}
+        />
+      </ErrorBoundary>
 
       <RideMapChrome
         position={position}

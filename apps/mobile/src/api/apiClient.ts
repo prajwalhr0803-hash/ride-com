@@ -136,7 +136,20 @@ export class ApiClient {
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     if (!response.ok) {
-      throw new Error(`Request failed: ${response.status}`);
+      let message = `Request failed: ${response.status}`;
+      try {
+        const errorBody = await response.json();
+        if (
+          errorBody &&
+          typeof errorBody === "object" &&
+          "message" in errorBody
+        ) {
+          message = String((errorBody as { message: unknown }).message);
+        }
+      } catch {
+        // ignore parse errors, use status message
+      }
+      throw new Error(message);
     }
     return (await response.json()) as T;
   }
