@@ -7,8 +7,9 @@ import { RidesModule } from "./rides/rides.module";
 import { SharesModule } from "./shares/shares.module";
 import { SyncModule } from "./sync/sync.module";
 import { LiveTrackingModule } from "./live-tracking/live-tracking.module";
+import { SeparationModule } from "./separation/separation.module";
 
-/** Root module wiring Prisma, health, rides, shares, auth, sync and live tracking. */
+/** Root module wiring Prisma, health, rides, shares, auth, sync, live tracking and separation. */
 @Module({
   imports: [
     PrismaModule,
@@ -18,6 +19,7 @@ import { LiveTrackingModule } from "./live-tracking/live-tracking.module";
     AuthModule,
     SyncModule,
     LiveTrackingModule,
+    SeparationModule,
   ],
 })
 export class AppModule {}
