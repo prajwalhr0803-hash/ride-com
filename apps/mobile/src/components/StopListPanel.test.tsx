@@ -1,8 +1,18 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const { searchPlacesMock } = vi.hoisted(() => ({ searchPlacesMock: vi.fn() }));
+vi.mock("../utils/mapboxSearch", () => ({ searchPlaces: searchPlacesMock }));
+
+beforeEach(() => {
+  searchPlacesMock.mockReset().mockResolvedValue([]);
+});
 
 vi.mock("react-native", () => ({
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
@@ -25,11 +35,21 @@ vi.mock("react-native", () => ({
     children,
     onPress,
     disabled,
+    accessibilityLabel,
   }: {
     children?: ReactNode;
     onPress?: () => void;
     disabled?: boolean;
-  }) => <button disabled={disabled} onClick={() => void onPress?.()}>{children}</button>,
+    accessibilityLabel?: string;
+  }) => (
+    <button
+      aria-label={accessibilityLabel}
+      disabled={disabled}
+      onClick={() => void onPress?.()}
+    >
+      {children}
+    </button>
+  ),
   ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   StyleSheet: { create: (styles: unknown) => styles },
@@ -89,11 +109,44 @@ describe("StopListPanel", () => {
         onSelectStop={vi.fn()}
       />,
     );
-    fireEvent.change(screen.getByPlaceholderText("Search stops…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search stops or places…"), {
       target: { value: "fuel" },
     });
     expect(screen.getByText("Fuel Stop")).toBeTruthy();
     expect(screen.queryByText("Food Stop")).toBeNull();
+  });
+
+  it("adds a searched map place as a typed route stop", async () => {
+    vi.useFakeTimers();
+    searchPlacesMock.mockResolvedValueOnce([
+      { label: "Cafe Central, Bengaluru", coordinate: [77.6, 12.9] },
+    ]);
+    const onAddStop = vi.fn();
+    render(
+      <StopListPanel
+        accessToken="pk.test"
+        stops={[]}
+        latestFix={latestFix}
+        onAddStop={onAddStop}
+        onSelectStop={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByPlaceholderText("Search stops or places…"), {
+      target: { value: "Cafe Central" },
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    fireEvent.click(screen.getByRole("button", {
+      name: "Add Cafe Central, Bengaluru as a fuel stop",
+    }));
+    expect(searchPlacesMock).toHaveBeenCalledWith("pk.test", "Cafe Central");
+    expect(onAddStop).toHaveBeenCalledWith({
+      lat: 12.9,
+      lng: 77.6,
+      type: "fuel",
+      label: "Cafe Central, Bengaluru",
+    });
   });
 
   it("calls onAddStop when Add stop is pressed", () => {

@@ -66,23 +66,19 @@ vi.mock("./Icon", () => ({
 }));
 vi.mock("./RideMap", () => ({
   RideMap: ({
-    selectingDestination,
-    onSelectDestination,
+    onSearchResultPress,
     onLocate,
   }: {
-    selectingDestination: boolean;
-    onSelectDestination: (destination: [number, number]) => void;
-    onLocate: () => Promise<boolean>;
+    onSearchResultPress?: (destination: [number, number]) => void;
+    onLocate?: () => Promise<boolean>;
   }) => (
     <div>
-      <button aria-label="Show my location" onClick={() => void onLocate()}>
+      <button aria-label="Show my location" onClick={() => void onLocate?.()}>
         Locate
       </button>
-      {selectingDestination && (
-        <button onClick={() => onSelectDestination([77.6, 13])}>
-          Choose destination
-        </button>
-      )}
+      <button onClick={() => onSearchResultPress?.([77.6, 13])}>
+        Choose destination
+      </button>
     </div>
   ),
 }));
@@ -146,16 +142,18 @@ function renderMainView(requestRoute?: NavigationDriver["requestRoute"]) {
     <MainView
       accessToken="pk.test"
       position={position}
+      session={null}
+      rideId={null}
+      latestPoint={null}
       route={routePlan}
-      tracking={false}
       onLocate={onLocate}
-      onToggleTracking={vi.fn()}
       onSos={vi.fn()}
       onPullover={vi.fn()}
       onDownloadOffline={vi.fn()}
       onAddStop={vi.fn()}
       queueCount={0}
       navigationService={service}
+      sosEvent={null}
     />,
   );
   return { service, driver, onLocate };
@@ -164,16 +162,17 @@ function renderMainView(requestRoute?: NavigationDriver["requestRoute"]) {
 describe("MainView", () => {
   it("keeps the ride safety and tracking actions available", () => {
     renderMainView();
-    expect(screen.getByText("RIDECOM")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Plan a route" })).toBeNull();
+    expect(screen.getByText(/Ride active · 0 riders/)).toBeTruthy();
     expect(screen.getByText("Start tracking")).toBeTruthy();
     expect(screen.getByText("Pull over")).toBeTruthy();
     expect(screen.getByText("SOS")).toBeTruthy();
     expect(screen.getByText("Download offline")).toBeTruthy();
   });
 
-  it("plans a route, starts guidance, exits to preview, and resumes", async () => {
+  it("plans a route when destination is selected, starts guidance, exits to preview, and resumes", async () => {
     const { driver } = renderMainView();
-    fireEvent.click(screen.getByRole("button", { name: "Plan a route" }));
+    // Simulate destination search result (Google Maps UX)
     fireEvent.click(screen.getByRole("button", { name: "Choose destination" }));
     expect(await screen.findByText("2.4 km")).toBeTruthy();
     expect(driver.requestRoute).toHaveBeenCalledWith(
@@ -191,11 +190,10 @@ describe("MainView", () => {
 
   it("clears the route only when End route is pressed", async () => {
     renderMainView();
-    fireEvent.click(screen.getByRole("button", { name: "Plan a route" }));
     fireEvent.click(screen.getByRole("button", { name: "Choose destination" }));
     expect(await screen.findByRole("button", { name: "End route" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "End route" }));
-    expect(await screen.findByRole("button", { name: "Plan a route" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "End route" })).toBeNull();
   });
 
   it("shows a route failure and allows a retry", async () => {
@@ -203,18 +201,16 @@ describe("MainView", () => {
     requestRoute.mockRejectedValueOnce(new Error("Mapbox unavailable"));
     requestRoute.mockResolvedValueOnce(plannedRoute);
     renderMainView(requestRoute);
-    fireEvent.click(screen.getByRole("button", { name: "Plan a route" }));
     fireEvent.click(screen.getByRole("button", { name: "Choose destination" }));
     expect(await screen.findByText("Mapbox unavailable")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Plan a route" }));
     fireEvent.click(screen.getByRole("button", { name: "Choose destination" }));
     expect(await screen.findByText("2.4 km")).toBeTruthy();
   });
 
   it("opens the native stops sheet", () => {
     renderMainView();
-    fireEvent.click(screen.getByRole("button", { name: "Open route stops" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open route stops list" }));
     expect(screen.getByText("Route stops panel")).toBeTruthy();
   });
 });

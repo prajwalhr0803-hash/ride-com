@@ -14,6 +14,12 @@
 
 ## apps/mobile/src/utils
 
+### mapboxSearch.ts
+
+- `searchPlaces(accessToken: string, query: string,): Promise<` — Mapbox geocoding search for destinations. Returns up to 5 results.
+
+## apps/mobile/src/utils
+
 ### offlineCorridor.ts
 
 - `corridorBounds(points: readonly LatLng[], paddingM: number = DEFAULT_CORRIDOR_PADDING_M,): GeoBounds` — Bounding box of route points padded by `paddingM` metres on every side, ready for an offline pack.
@@ -32,6 +38,12 @@
 
 - `locateRide(options: { rideId: string | null; userId: string | null; getFix: ()` — Run ride GPS actions while keeping permission and tracking feedback visible.
 - `toggleRideTracking(options: { getTracker: ()` — Toggle a ride's tracker and report start, stop, permission, or provider failures.
+
+## apps/mobile/src/utils
+
+### usePlaceSearch.ts
+
+- `usePlaceSearch(accessToken: string, query: string)` — Debounces Mapbox place search and keeps stale network responses out of the UI.
 
 ## apps/spectator/src/utils
 

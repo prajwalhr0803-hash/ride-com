@@ -4,38 +4,18 @@ import { Icon } from "./Icon";
 import { SosButton } from "./SosButton";
 
 interface ActionButtonsProps {
-  tracking: boolean;
-  onToggleTracking: () => void;
   onSos: () => void;
   onPullover: () => void;
   onDownloadOffline: () => void;
 }
 
 export function ActionButtons({
-  tracking,
-  onToggleTracking,
   onSos,
   onPullover,
   onDownloadOffline,
 }: ActionButtonsProps) {
   return (
     <View style={styles.container}>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={tracking ? "Stop tracking" : "Start tracking"}
-        style={[styles.button, tracking && styles.trackingActive]}
-        activeOpacity={0.8}
-        onPress={onToggleTracking}
-      >
-        <Icon
-          name={tracking ? "StopCircle" : "Play"}
-          size={18}
-          color={tracking ? colors.primaryForeground : colors.foreground}
-        />
-        <Text style={styles.buttonText}>
-          {tracking ? "Stop tracking" : "Start tracking"}
-        </Text>
-      </TouchableOpacity>
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel="Pull over"
@@ -50,12 +30,12 @@ export function ActionButtons({
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel="Download offline"
-        style={styles.button}
+        style={[styles.button, styles.downloadButton]}
         activeOpacity={0.8}
         onPress={onDownloadOffline}
       >
         <Icon name="Download" size={18} color={colors.foreground} />
-        <Text style={styles.buttonText}>Download offline</Text>
+        <Text style={styles.downloadButtonText}>Download offline</Text>
       </TouchableOpacity>
     </View>
   );
@@ -84,10 +64,6 @@ const styles = StyleSheet.create({
     minHeight: 56,
     minWidth: 72,
   },
-  trackingActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
   sosButton: {
     flex: 1,
     minWidth: 72,
@@ -97,5 +73,25 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.xs,
     fontWeight: "600",
     marginTop: spacing[1],
+    textAlign: "center",
+  },
+  downloadButton: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingVertical: spacing[2],
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 56,
+    minWidth: 72,
+  },
+  downloadButtonText: {
+    color: colors.foreground,
+    fontSize: fontSizes.xs,
+    fontWeight: "600",
+    marginTop: spacing[1],
+    textAlign: "center",
   },
 });

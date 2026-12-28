@@ -8,29 +8,25 @@ interface RideNavigationPanelProps {
   state: NavigationState;
   active: boolean;
   route: Route | null;
-  selectingDestination: boolean;
   planning: boolean;
   hasNavigated: boolean;
   onStart: () => void;
   onExit: () => void;
   onEnd: () => void;
-  onPlan: () => void;
-  onCancelSelection: () => void;
 }
 
-/** Shows the route preview actions or the active turn-by-turn guidance controls. */
+/** Shows route preview actions or active turn-by-turn guidance controls.
+ *  Destination search lives in the map header (Google Maps UX — no separate
+ *  "Plan a route" button needed). */
 export function RideNavigationPanel({
   state,
   active,
   route,
-  selectingDestination,
   planning,
   hasNavigated,
   onStart,
   onExit,
   onEnd,
-  onPlan,
-  onCancelSelection,
 }: RideNavigationPanelProps) {
   if (active) {
     return (
@@ -93,39 +89,15 @@ export function RideNavigationPanel({
     );
   }
 
-  if (selectingDestination) {
+  if (planning) {
     return (
       <View style={styles.routePanel}>
-        <View style={styles.promptRow}>
-          <Text style={styles.promptText}>Long-press the map to set a destination</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cancel route selection"
-            onPress={onCancelSelection}
-            style={styles.iconButton}
-          >
-            <Icon name="Close" size={18} color={colors.foreground} />
-          </Pressable>
-        </View>
+        <Text style={styles.promptText}>Finding route…</Text>
       </View>
     );
   }
 
-  return (
-    <View style={styles.routePanel}>
-      <Pressable
-        accessibilityRole="button"
-        disabled={planning}
-        onPress={onPlan}
-        style={[styles.primaryButton, planning && styles.disabled]}
-      >
-        <Icon name="Route" size={17} color={colors.primaryForeground} />
-        <Text style={styles.primaryButtonText}>
-          {planning ? "Finding route…" : "Plan a route"}
-        </Text>
-      </Pressable>
-    </View>
-  );
+  return null;
 }
 
 function formatDistance(meters: number): string {
@@ -211,15 +183,5 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.sm,
     fontWeight: "600",
   },
-  promptRow: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
   promptText: { flex: 1, color: colors.foreground, fontSize: fontSizes.sm },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.full,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.secondary,
-  },
-  disabled: { opacity: 0.6 },
 });

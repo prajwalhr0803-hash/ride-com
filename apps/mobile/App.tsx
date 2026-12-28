@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { LoginView } from "./src/components/LoginView";
@@ -19,7 +19,6 @@ export default function App() {
     route,
     tracking,
     handleLocate,
-    handleToggleTracking,
     handleSos,
     handlePullover,
     handleDownloadOffline,
@@ -32,9 +31,19 @@ export default function App() {
     handleLogout,
     handleCreateRide,
     handleJoinRide,
+    startRideTracking,
     setPersistedSession,
+    sosEvent,
   } = useApp();
   const [viewingProfile, setViewingProfile] = useState(false);
+
+  // Auto-start location tracking when a ride begins so riders don't need to
+  // tap "Start tracking" manually.
+  useEffect(() => {
+    if (rideId && !tracking) {
+      startRideTracking();
+    }
+  }, [rideId, tracking, startRideTracking]);
 
   return (
     <SafeAreaProvider>
@@ -88,10 +97,11 @@ export default function App() {
         <MainView
           accessToken={process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN ?? ""}
           position={latestPoint}
+          session={session}
+          rideId={rideId}
+          latestPoint={latestPoint}
           route={route}
-          tracking={tracking}
           onLocate={handleLocate}
-          onToggleTracking={handleToggleTracking}
           onSos={handleSos}
           onPullover={handlePullover}
           onDownloadOffline={handleDownloadOffline}
@@ -100,6 +110,7 @@ export default function App() {
           actionStatus={actionStatus}
           packStatus={packStatus}
           queueCount={queueCount}
+          sosEvent={sosEvent}
         />
       )}
     </SafeAreaProvider>

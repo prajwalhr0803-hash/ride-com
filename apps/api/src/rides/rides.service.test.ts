@@ -34,12 +34,32 @@ describe("RidesService", () => {
     });
   });
 
-  it("createRide rejects a duplicate join code with ConflictException", async () => {
+  it("returns a useful conflict message for a duplicate join code", async () => {
     const prisma = fakePrisma();
     const error = new PrismaClientKnownRequestError("Unique constraint", {
       code: "P2002",
       clientVersion: "6.0.0",
       meta: { target: ["joinCode"] },
+    });
+    prisma.ride.create.mockRejectedValue(error);
+    const service = new RidesService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.createRide({ creatorId: "user-1", joinCode: "ABC123" }),
+    ).rejects.toMatchObject({
+      message: "Ride name already exists. Choose a different invite code.",
+    });
+  });
+
+  it.each([
+    ["mapped database column", ["join_code"]],
+    ["database constraint name", "Ride_join_code_key"],
+  ])("recognizes duplicate join codes reported as %s", async (_label, target) => {
+    const prisma = fakePrisma();
+    const error = new PrismaClientKnownRequestError("Unique constraint", {
+      code: "P2002",
+      clientVersion: "6.0.0",
+      meta: { target },
     });
     prisma.ride.create.mockRejectedValue(error);
     const service = new RidesService(prisma as unknown as PrismaService);
@@ -68,6 +88,29 @@ describe("RidesService", () => {
 
     await expect(
       service.joinRide("nope", { userId: "user-2" }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it("joinByCode looks up the ride by code and joins it", async () => {
+    const prisma = fakePrisma();
+    prisma.ride.findUnique.mockResolvedValue({ id: "ride-9" });
+    const service = new RidesService(prisma as unknown as PrismaService);
+
+    await service.joinByCode("ABC123", "user-2");
+
+    expect(prisma.ride.findUnique).toHaveBeenCalledWith({ where: { joinCode: "ABC123" } });
+    expect(prisma.rideMember.create).toHaveBeenCalledWith({
+      data: { rideId: "ride-9", userId: "user-2", role: "member" },
+    });
+  });
+
+  it("joinByCode rejects a missing ride code", async () => {
+    const prisma = fakePrisma();
+    prisma.ride.findUnique.mockResolvedValue(null);
+    const service = new RidesService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.joinByCode("NOPE", "user-2"),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
