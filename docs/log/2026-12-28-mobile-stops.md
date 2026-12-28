@@ -1,6 +1,6 @@
 # Mobile stops UI (list + add)
 
-**Commit:** pending · **Date:** 2026-12-28 · **Feature:** mobile stops UI (Phase 3)
+**Commit:** 0408f59 · **Date:** 2026-12-28 · **Feature:** mobile stops UI (Phase 3)
 
 ## What was completed
 
