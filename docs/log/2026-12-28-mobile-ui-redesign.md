@@ -23,7 +23,7 @@
   lime-accent button and Georgia heading.
 - `apps/mobile/src/components/RideSetupView.test.tsx`: updated button-text
   assertions ("Create a ride" / "Join").
-- `apps/mobile/App.test.tsx`: updated "Create ride" → "Create a ride".
+- `apps/mobile/App.test.tsx` — updated to mock `react-native-safe-area-context`: updated "Create ride" → "Create a ride".
 
 ## How the code works
 
@@ -49,7 +49,7 @@
 - `apps/mobile/src/components/RideSetupView.styles.test.ts`
 - `apps/mobile/src/components/LoginView.test.tsx`
 - `apps/mobile/src/components/RideSetupView.test.tsx`
-- `apps/mobile/App.test.tsx`
+- `apps/mobile/App.test.tsx` — updated to mock `react-native-safe-area-context`
 - `apps/mobile/src/components/ErrorBoundary.tsx` (new) — React class error
   boundary that catches render errors in child components (e.g. Mapbox native
   map failing on incompatible GPU drivers) and shows a fallback UI instead of
@@ -60,6 +60,9 @@
   with a "Map view unavailable on this device" fallback; wraps
   NavigationService creation in try-catch so a Mapbox driver init failure
   doesn't crash the screen; all navigation calls null-guarded.
+- `apps/mobile/App.tsx` — wraps entire app in `SafeAreaProvider` from
+  `react-native-safe-area-context` so `useSafeAreaInsets()` (used by MainView
+  and design system) doesn't throw "no safe area value available" on device.
 
 ## Verification
 
