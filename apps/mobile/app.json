@@ -22,7 +22,8 @@
     },
     "plugins": [
       "@rnmapbox/maps",
-      "expo-location"
+      "expo-location",
+      "expo-web-browser"
     ],
     "extra": {
       "eas": {
