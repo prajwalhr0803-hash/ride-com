@@ -25,6 +25,12 @@
     },
     "plugins": [
       [
+        "expo-status-bar",
+        {
+          "style": "light"
+        }
+      ],
+      [
         "@rnmapbox/maps",
         {
           "RNMapboxMapsVersion": "11.33.0"

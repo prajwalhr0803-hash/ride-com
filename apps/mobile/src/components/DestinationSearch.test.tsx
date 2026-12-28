@@ -26,9 +26,6 @@ vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   StyleSheet: { create: (styles: unknown) => styles },
 }));
-vi.mock("react-native-safe-area-context", () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock("../utils/usePlaceSearch", () => ({ usePlaceSearch: usePlaceSearchMock }));
 vi.mock("./Icon", () => ({ Icon: () => null }));
 

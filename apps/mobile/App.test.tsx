@@ -133,7 +133,9 @@ vi.mock("react-native", () => ({
   },
 }));
 
-vi.mock("expo-status-bar", () => ({ StatusBar: () => null }));
+vi.mock("expo-status-bar", () => ({
+  StatusBar: () => <span data-testid="status-bar" />,
+}));
 vi.mock("@rnmapbox/maps", () => ({
   default: {
     setAccessToken: vi.fn(),
@@ -200,6 +202,7 @@ describe("App", () => {
   it("automatically tracks a ride", async () => {
     await renderToRideShell();
     expect(await screen.findByText(/GPS · 12\.97160, 77\.59460/)).toBeTruthy();
+    expect(screen.getByTestId("status-bar")).toBeTruthy();
   });
 
   it("recenter requests and displays a one-shot GPS position", async () => {

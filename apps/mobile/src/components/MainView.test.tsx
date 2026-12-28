@@ -8,6 +8,14 @@ import type { Route } from "../navigation/types";
 
 afterEach(cleanup);
 
+function styleHeight(style: unknown): number | undefined {
+  const styles = Array.isArray(style) ? style : [style];
+  const item = styles.find((candidate): candidate is { height?: unknown } =>
+    typeof candidate === "object" && candidate !== null && "height" in candidate
+  );
+  return typeof item?.height === "number" ? item.height : undefined;
+}
+
 vi.mock("react-native", () => ({
   Pressable: ({
     children,
@@ -37,7 +45,22 @@ vi.mock("react-native", () => ({
     children?: ReactNode;
     onPress?: () => void;
   }) => <button onClick={() => onPress?.()}>{children}</button>,
-  View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  View: ({
+    children,
+    testID,
+    style,
+  }: {
+    children?: ReactNode;
+    testID?: string;
+    style?: unknown;
+  }) => (
+    <div
+      data-testid={testID}
+      data-height={styleHeight(style)}
+    >
+      {children}
+    </div>
+  ),
   StyleSheet: {
     create: (styles: unknown) => styles,
     absoluteFill: {},
@@ -49,7 +72,7 @@ vi.mock("../navigation/mapboxDriver", () => ({
   MapboxNavigationDriver: class {},
 }));
 vi.mock("react-native-safe-area-context", () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+  useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 0, left: 0 }),
 }));
 vi.mock("@expo/ui", () => ({
   Host: ({ children }: { children?: ReactNode }) => <>{children}</>,
@@ -72,7 +95,7 @@ vi.mock("./RideMap", () => ({
     onSearchResultPress?: (destination: [number, number]) => void;
     onLocate?: () => Promise<boolean>;
   }) => (
-    <div>
+    <div data-testid="ride-map">
       <button aria-label="Show my location" onClick={() => void onLocate?.()}>
         Locate
       </button>
@@ -160,6 +183,15 @@ function renderMainView(requestRoute?: NavigationDriver["requestRoute"]) {
 }
 
 describe("MainView", () => {
+  it("reserves the status bar area before the map content", () => {
+    renderMainView();
+    const systemBarArea = screen.getByTestId("main-view-system-bar-area");
+    const content = screen.getByTestId("main-view-content");
+    expect(systemBarArea.getAttribute("data-height")).toBe("24");
+    expect(systemBarArea.nextElementSibling).toBe(content);
+    expect(content.querySelector('[data-testid="ride-map"]')).toBeTruthy();
+  });
+
   it("keeps the ride safety and tracking actions available", () => {
     renderMainView();
     expect(screen.queryByRole("button", { name: "Plan a route" })).toBeNull();
