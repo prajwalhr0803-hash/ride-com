@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import { User, Key, MapPin } from "lucide-react";
+import { Icon } from "./Icon";
 
 interface RideSetupViewProps {
   userName: string;
@@ -34,13 +34,13 @@ export function RideSetupView({
     <View style={styles.container}>
       <View style={styles.card}>
         <View style={styles.headerRow}>
-          <User size={24} strokeWidth={2} color="#f4f5f7" />
+          <Icon name="User" size={24} color="#f4f5f7" />
           <Text style={styles.title}>RideCom</Text>
         </View>
         <Text style={styles.hint}>{`Signed in as ${userName}`}</Text>
 
         <View style={styles.inputGroup}>
-          <Key size={16} strokeWidth={2} color="#a6adb5" />
+          <Icon name="Key" size={16} color="#a6adb5" />
           <TextInput
             style={styles.input}
             value={joinCode}
@@ -65,7 +65,7 @@ export function RideSetupView({
         </TouchableOpacity>
 
         <View style={styles.inputGroup}>
-          <MapPin size={16} strokeWidth={2} color="#a6adb5" />
+          <Icon name="MapPin" size={16} color="#a6adb5" />
           <TextInput
             style={styles.input}
             value={rideId}
