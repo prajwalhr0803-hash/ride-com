@@ -155,6 +155,7 @@ vi.mock("@rnmapbox/navigation", () => ({
     stopNavigation: vi.fn(),
     previewRoute: vi.fn(),
     setCameraState: vi.fn(),
+    addCameraStateListener: vi.fn(() => ({ remove: vi.fn() })),
     addRouteProgressListener: vi.fn(() => ({ remove: vi.fn() })),
     addOffRouteListener: vi.fn(() => ({ remove: vi.fn() })),
     addArriveListener: vi.fn(() => ({ remove: vi.fn() })),

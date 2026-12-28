@@ -31,6 +31,8 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-28 | [Live navigation camera controls](log/2026-12-28-live-navigation-camera-controls.md) | this commit |
+| 2026-12-28 | [Readable colored map style](log/2026-12-28-readable-map-style.md) | this commit |
 | 2026-12-28 | [Mapbox viewport and status bar layout](log/2026-12-28-mapbox-viewport-status-bar.md) | this commit |
 | 2026-12-28 | [Map search, live tracking, and startup recovery](log/2026-12-28-map-search-live-tracking.md) | `1531ee8` |
 | 2026-12-28 | [Mobile UI/UX redesign — login and create/join rides](log/2026-12-28-mobile-ui-redesign.md) | uncommitted |

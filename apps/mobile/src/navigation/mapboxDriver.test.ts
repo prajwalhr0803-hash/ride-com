@@ -71,9 +71,11 @@ function makeApi() {
   let onProgress: ((event: RouteProgressEvent) => void) | undefined;
   let onOffRoute: ((offRoute: boolean) => void) | undefined;
   let onArrive: ((event: { isFinalDestination: boolean }) => void) | undefined;
+  let onCameraState: ((state: "following" | "overview" | "idle") => void) | undefined;
   const progressSubscription = { remove: vi.fn() };
   const offRouteSubscription = { remove: vi.fn() };
   const arriveSubscription = { remove: vi.fn() };
+  const cameraSubscription = { remove: vi.fn() };
   const api: MapboxNavigationApi = {
     setAccessToken: vi.fn(),
     requestRoutes: vi.fn(async () => ({
@@ -96,6 +98,10 @@ function makeApi() {
       onArrive = callback;
       return arriveSubscription;
     }),
+    addCameraStateListener: vi.fn((callback) => {
+      onCameraState = callback;
+      return cameraSubscription;
+    }),
   };
   return {
     api,
@@ -104,13 +110,27 @@ function makeApi() {
     emitProgress: (event: RouteProgressEvent) => onProgress?.(event),
     emitOffRoute: (offRoute: boolean) => onOffRoute?.(offRoute),
     emitArrive: (isFinalDestination: boolean) => onArrive?.({ isFinalDestination }),
+    emitCameraState: (state: "following" | "overview" | "idle") => onCameraState?.(state),
     progressSubscription,
     offRouteSubscription,
     arriveSubscription,
+    cameraSubscription,
   };
 }
 
 describe("MapboxNavigationDriver", () => {
+  it("forwards navigation camera state changes and removes the SDK listener", () => {
+    const { api, emitCameraState, cameraSubscription } = makeApi();
+    const driver = new MapboxNavigationDriver("", api);
+    const listener = vi.fn();
+    const unsubscribe = driver.subscribeCameraState(listener);
+
+    emitCameraState("idle");
+    expect(listener).toHaveBeenCalledWith("idle");
+    unsubscribe();
+    expect(cameraSubscription.remove).toHaveBeenCalledOnce();
+  });
+
   it("requests a driving route and releases unused alternatives", async () => {
     const { api, main, alternativeRelease } = makeApi();
     const driver = new MapboxNavigationDriver("pk.test", api);

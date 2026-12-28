@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Session } from "../api/apiClient";
 import type { QueuedPoint } from "../interfaces/offline";
 import { MapboxNavigationDriver } from "../navigation/mapboxDriver";
-import { NavigationService, type Coordinate } from "../navigation/navigation";
+import { NavigationService, type CameraState, type Coordinate } from "../navigation/navigation";
 import type { NavigationState, Route } from "../navigation/types";
 import type { RoutePlan } from "../route/route";
 import { ActionButtons } from "./ActionButtons";
@@ -71,6 +71,7 @@ export function MainView({
   const [navigationState, setNavigationState] = useState<NavigationState>(
     () => navigation?.getState() ?? { status: "idle", currentLegIndex: 0, currentStepIndex: 0, distanceToNextTurnMeters: 0, distanceRemainingMeters: 0, durationRemainingSeconds: 0 },
   );
+  const [cameraState, setCameraState] = useState<CameraState>("overview");
   const [plannedRoute, setPlannedRoute] = useState<Route | null>(
     () => navigation?.getRoute() ?? null,
   );
@@ -88,8 +89,9 @@ export function MainView({
   useEffect(() => {
     if (!navigation) return;
     const unsubscribe = navigation.onRouteProgress(setNavigationState);
+    const unsubscribeCamera = navigation.onCameraStateChange(setCameraState);
     return () => {
-      unsubscribe();
+      unsubscribe(); unsubscribeCamera();
       if (navigation.getRoute()) navigation.stopNavigation();
     };
   }, [navigation]);
@@ -175,10 +177,12 @@ export function MainView({
             route={plannedRoute}
             destination={destination}
             navigationActive={navigationActive}
+            cameraState={cameraState}
             focusedCoordinate={focusedCoordinate}
             stopMode={stopMode}
             onLocate={locate}
             onRecenter={() => navigation?.setCameraState("following")}
+            onAlignNorth={() => navigation?.setCameraState("idle")}
             onAddStop={(coordinate) => {
               onAddStop({ lat: coordinate.lat, lng: coordinate.lng, type: "custom", label: "Stop" });
               setStopMode(false);

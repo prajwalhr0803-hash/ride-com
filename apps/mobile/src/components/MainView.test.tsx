@@ -153,6 +153,7 @@ function makeService(
     previewRoute: vi.fn(),
     releaseRoute: vi.fn(),
     setCameraState: vi.fn(),
+    subscribeCameraState: vi.fn(() => () => undefined),
     subscribeProgress: vi.fn(() => () => undefined),
   };
   return { service: new NavigationService(driver), driver };
