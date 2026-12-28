@@ -13,6 +13,29 @@ const { createPackMock, queued } = vi.hoisted(() => {
   };
 });
 
+vi.mock("./src/api/apiClient", () => ({
+  ApiClient: class {
+    async loginGoogle() {
+      return {
+        accessToken: "tok",
+        user: { id: "user-1", name: "Asha" },
+      };
+    }
+    async createRide() {
+      return { id: "ride-1" };
+    }
+    async joinRide() {
+      return {};
+    }
+    async syncPoints() {
+      return { stored: queued.length, skipped: 0 };
+    }
+    async triggerPullover() {
+      return { eventId: "evt-1" };
+    }
+  },
+}));
+
 vi.mock("./src/utils/offlineStore", () => ({
   QueueStore: class {
     init() {}
@@ -21,6 +44,13 @@ vi.mock("./src/utils/offlineStore", () => ({
     }
     count() {
       return queued.length;
+    }
+    all() {
+      return [...queued];
+    }
+    takeBatch(limit = 100) {
+      const batch = queued.splice(0, limit);
+      return { batch, remaining: queued.length };
     }
   },
 }));
@@ -63,6 +93,21 @@ vi.mock("./src/location/expoLocationProvider", () => ({
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
+  TextInput: ({
+    value,
+    onChangeText,
+    placeholder,
+  }: {
+    value?: string;
+    onChangeText?: (text: string) => void;
+    placeholder?: string;
+  }) => (
+    <input
+      placeholder={placeholder}
+      value={value}
+      onChange={(event) => onChangeText?.(event.target.value)}
+    />
+  ),
   TouchableOpacity: ({
     children,
     onPress,
@@ -88,23 +133,56 @@ vi.mock("@rnmapbox/maps", () => ({
 
 import App from "./App";
 
+async function renderToRideShell() {
+  render(<App />);
+  fireEvent.change(screen.getByPlaceholderText("Google ID token"), {
+    target: { value: "id-token" },
+  });
+  fireEvent.click(screen.getByText("Sign in"));
+  fireEvent.change(
+    await screen.findByPlaceholderText("New ride join code"),
+    { target: { value: "ABC123" } },
+  );
+  fireEvent.click(screen.getByText("Create ride"));
+  expect(await screen.findByText("Start tracking")).toBeTruthy();
+}
+
 describe("App", () => {
-  it("renders title, map fallback and empty-queue status", () => {
+  it("shows the login screen before anything else", () => {
     render(<App />);
-    expect(screen.getByText("RideCom")).toBeTruthy();
-    expect(screen.getByText(/No queued positions/)).toBeTruthy();
+    expect(screen.getByText("Sign in")).toBeTruthy();
+    expect(screen.queryByText("Start tracking")).toBeNull();
   });
 
   it("start tracking shows the latest fix and queued count", async () => {
     queued.length = 0;
-    render(<App />);
+    await renderToRideShell();
     fireEvent.click(screen.getByText("Start tracking"));
     expect(await screen.findByText(/Latest fix: 12\.97160, 77\.59460/)).toBeTruthy();
     expect(screen.getByText(/1 position\(s\) queued/)).toBeTruthy();
   });
 
+  it("sync reports the stored count and clears the queue", async () => {
+    queued.length = 0;
+    await renderToRideShell();
+    fireEvent.click(screen.getByText("Start tracking"));
+    expect(await screen.findByText(/Latest fix/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Sync queued positions"));
+    expect(await screen.findByText(/Synced 1 position/)).toBeTruthy();
+    expect(screen.getByText(/No queued positions/)).toBeTruthy();
+  });
+
+  it("pullover sends the latest fix to the ride", async () => {
+    queued.length = 0;
+    await renderToRideShell();
+    fireEvent.click(screen.getByText("Start tracking"));
+    expect(await screen.findByText(/Latest fix/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Pull over"));
+    expect(await screen.findByText(/Pullover sent/)).toBeTruthy();
+  });
+
   it("offline button reports unavailable without a token instead of crashing", async () => {
-    render(<App />);
+    await renderToRideShell();
     fireEvent.click(screen.getByText("Download offline area"));
     expect(
       await screen.findByText(/Offline download unavailable/),
