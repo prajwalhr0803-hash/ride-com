@@ -84,7 +84,7 @@ vi.mock("../utils/mapboxSearch", () => ({ searchPlaces: searchPlacesMock }));
 vi.mock("@rnmapbox/maps", () => ({
   default: {
     setAccessToken: setAccessTokenMock,
-    StyleURL: { Dark: "mapbox://styles/mapbox/dark-v11" },
+    StyleURL: { Street: "mapbox://styles/mapbox/streets-v11" },
     MapView: ({
       children,
       onLongPress,
@@ -143,10 +143,12 @@ function renderMap(props: Partial<ComponentProps<typeof RideMap>> = {}) {
       route={null}
       destination={null}
       navigationActive={false}
+      cameraState="overview"
       focusedCoordinate={null}
       stopMode={false}
       onLocate={onLocate}
       onRecenter={vi.fn()}
+      onAlignNorth={vi.fn()}
       onAddStop={onAddStop}
       onSearchResultPress={onSearchResultPress}
       {...mapProps}
@@ -165,10 +167,12 @@ describe("RideMap", () => {
         route={null}
         destination={null}
         navigationActive={false}
+        cameraState="overview"
         focusedCoordinate={null}
         stopMode={false}
         onLocate={vi.fn(async () => false)}
         onRecenter={vi.fn()}
+        onAlignNorth={vi.fn()}
         onAddStop={vi.fn()}
         onSearchResultPress={vi.fn()}
       />,

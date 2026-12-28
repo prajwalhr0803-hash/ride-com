@@ -8,7 +8,7 @@ import {
 } from "@rnmapbox/navigation";
 import { colors, spacing } from "../design/styles";
 import type { QueuedPoint } from "../interfaces/offline";
-import type { Coordinate } from "../navigation/navigation";
+import type { CameraState, Coordinate } from "../navigation/navigation";
 import type { Route } from "../navigation/types";
 import { Icon } from "./Icon";
 import { DestinationSearch } from "./DestinationSearch";
@@ -28,10 +28,12 @@ interface RideMapProps {
   route: Route | null;
   destination: Coordinate | null;
   navigationActive: boolean;
+  cameraState: CameraState;
   focusedCoordinate: Coordinate | null;
   stopMode: boolean;
   onLocate: () => Promise<boolean>;
   onRecenter: () => void;
+  onAlignNorth: () => void;
   onAddStop: (input: { lat: number; lng: number }) => void;
   onSearchResultPress: (coordinate: Coordinate) => void;
 }
@@ -44,10 +46,12 @@ export function RideMap({
   route,
   destination,
   navigationActive,
+  cameraState,
   focusedCoordinate,
   stopMode,
   onLocate,
   onRecenter,
+  onAlignNorth,
   onAddStop,
   onSearchResultPress,
 }: RideMapProps) {
@@ -107,6 +111,16 @@ export function RideMap({
     });
   };
 
+  const alignNorth = () => {
+    onAlignNorth();
+    camera.current?.setCamera({
+      centerCoordinate: center,
+      heading: 0,
+      pitch: 0,
+      animationDuration: 450,
+    });
+  };
+
   const handleSearchChange = (text: string) => {
     setSearchQuery(text);
   };
@@ -125,7 +139,7 @@ export function RideMap({
 
       <Mapbox.MapView
         style={rideMapStyles.map}
-        styleURL={Mapbox.StyleURL.Dark}
+        styleURL={Mapbox.StyleURL.Street}
         mapViewImpl={NAVIGATION_MAP_VIEW_IMPL}
         onLongPress={(feature) => {
           const [longitude, latitude] = feature.geometry.coordinates;
@@ -181,18 +195,38 @@ export function RideMap({
         )}
       </Mapbox.MapView>
 
-      <Pressable
-        testID="recenter-button"
-        accessibilityRole="button"
-        accessibilityLabel={
-          waitingForPosition ? "Waiting for GPS location" : "Show my location"
-        }
-        accessibilityState={{ busy: waitingForPosition }}
-        onPress={recenter}
-        style={[rideMapStyles.recenterButton, { top: spacing[2] + 104 }]}
-      >
-        <Icon name="Crosshair" size={22} color={colors.foreground} />
-      </Pressable>
+      {navigationActive && route && (
+        <Pressable
+          testID="align-north-button"
+          accessibilityRole="button"
+          accessibilityLabel="Align map north"
+          onPress={alignNorth}
+          style={[rideMapStyles.recenterButton, { top: spacing[2] + 104 }]}
+        >
+          <Icon name="ArrowUp" size={22} color={colors.foreground} />
+        </Pressable>
+      )}
+      {(!navigationActive || cameraState !== "following") && (
+        <Pressable
+          testID="recenter-button"
+          accessibilityRole="button"
+          accessibilityLabel={
+            navigationActive
+              ? "Follow my direction"
+              : waitingForPosition
+                ? "Waiting for GPS location"
+                : "Show my location"
+          }
+          accessibilityState={{ busy: waitingForPosition }}
+          onPress={recenter}
+          style={[
+            rideMapStyles.recenterButton,
+            { top: spacing[2] + 104 + (navigationActive ? 60 : 0) },
+          ]}
+        >
+          <Icon name="Crosshair" size={22} color={colors.foreground} />
+        </Pressable>
+      )}
     </View>
   );
 }
