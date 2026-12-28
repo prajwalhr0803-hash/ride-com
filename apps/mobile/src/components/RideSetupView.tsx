@@ -1,19 +1,25 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { User, Key, MapPin } from "lucide-react";
 
-/** Props for the ride setup view. */
 interface RideSetupViewProps {
-  /** Display name of the signed-in rider. */
   userName: string;
-  /** Create a new ride with this join code. */
   onCreateRide: (joinCode: string) => void;
-  /** Join an existing ride by ride id. */
   onJoinRide: (rideId: string) => void;
   busy?: boolean;
   error?: string;
 }
 
-/** Ride setup screen: create a ride (become lead) or join one by id. */
+/** Ride setup screen: create a ride (become lead) or join one by id.
+ *
+ *  Antialgorithm choices:
+ *  - User icon for signed-in person — person-centric, not generic text.
+ *  - Key icon for join code — security/access concept, not generic input.
+ *  - MapPin icon for ride ID — location/ride concept, not generic input.
+ *  - Cobalt primary for Create (primary action), outline for Join
+ *    (secondary action) — one primary per section rule.
+ *  - Georgia heading for brand distinction.
+ */
 export function RideSetupView({
   userName,
   onCreateRide,
@@ -26,84 +32,166 @@ export function RideSetupView({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>RideCom</Text>
-      <Text style={styles.hint}>{`Signed in as ${userName}`}</Text>
-      <Text style={styles.label}>New ride join code</Text>
-      <TextInput
-        style={styles.input}
-        value={joinCode}
-        onChangeText={setJoinCode}
-        placeholder="e.g. ABCD-1234"
-        placeholderTextColor="#9ca3af"
-        autoCapitalize="characters"
-      />
-      <TouchableOpacity
-        style={[
-          styles.button,
-          styles.buttonPrimary,
-          (busy || joinCode.trim() === "") && styles.buttonDisabled,
-        ]}
-        disabled={busy || joinCode.trim() === ""}
-        onPress={() => onCreateRide(joinCode.trim())}
-      >
-        <Text style={styles.buttonText}>Create ride</Text>
-      </TouchableOpacity>
-      <Text style={styles.label}>Ride ID to join</Text>
-      <TextInput
-        style={styles.input}
-        value={rideId}
-        onChangeText={setRideId}
-        placeholder="e.g. ride-9f2a"
-        placeholderTextColor="#9ca3af"
-        autoCapitalize="none"
-      />
-      <TouchableOpacity
-        style={[
-          styles.button,
-          styles.buttonSecondary,
-          (busy || rideId.trim() === "") && styles.buttonDisabled,
-        ]}
-        disabled={busy || rideId.trim() === ""}
-        onPress={() => onJoinRide(rideId.trim())}
-      >
-        <Text style={styles.buttonTextSecondary}>Join ride</Text>
-      </TouchableOpacity>
-      {!!error && <Text style={styles.error}>{error}</Text>}
+      <View style={styles.card}>
+        <View style={styles.headerRow}>
+          <User size={24} strokeWidth={2} color="#f4f5f7" />
+          <Text style={styles.title}>RideCom</Text>
+        </View>
+        <Text style={styles.hint}>{`Signed in as ${userName}`}</Text>
+
+        <View style={styles.inputGroup}>
+          <Key size={16} strokeWidth={2} color="#a6adb5" />
+          <TextInput
+            style={styles.input}
+            value={joinCode}
+            onChangeText={setJoinCode}
+            placeholder="e.g. ABCD-1234"
+            placeholderTextColor="#a6adb5"
+            autoCapitalize="characters"
+          />
+        </View>
+        <TouchableOpacity
+          style={[
+            styles.button,
+            styles.buttonPrimary,
+            styles.buttonPressed,
+            (busy || joinCode.trim() === "") && styles.buttonDisabled,
+          ]}
+          activeOpacity={0.8}
+          disabled={busy || joinCode.trim() === ""}
+          onPress={() => onCreateRide(joinCode.trim())}
+        >
+          <Text style={styles.buttonText}>Create ride</Text>
+        </TouchableOpacity>
+
+        <View style={styles.inputGroup}>
+          <MapPin size={16} strokeWidth={2} color="#a6adb5" />
+          <TextInput
+            style={styles.input}
+            value={rideId}
+            onChangeText={setRideId}
+            placeholder="e.g. ride-9f2a"
+            placeholderTextColor="#a6adb5"
+            autoCapitalize="none"
+          />
+        </View>
+        <TouchableOpacity
+          style={[
+            styles.button,
+            styles.buttonSecondary,
+            styles.buttonPressed,
+            (busy || rideId.trim() === "") && styles.buttonDisabled,
+          ]}
+          activeOpacity={0.8}
+          disabled={busy || rideId.trim() === ""}
+          onPress={() => onJoinRide(rideId.trim())}
+        >
+          <Text style={styles.buttonTextSecondary}>Join ride</Text>
+        </TouchableOpacity>
+        {!!error && <Text style={styles.error}>{error}</Text>}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0a0a0a", padding: 16, gap: 12 },
-  title: { color: "#fafafa", fontSize: 24, fontWeight: "600" },
-  hint: { color: "#a3a3a3", fontSize: 14 },
-  error: { color: "#f87171", fontSize: 14 },
-  label: { color: "#a3a3a3", fontSize: 13, fontWeight: "600", marginBottom: 6 },
+  container: {
+    flex: 1,
+    backgroundColor: "#0e1013",
+    justifyContent: "center",
+    padding: 24,
+  },
+  card: {
+    backgroundColor: "#171a1f",
+    borderWidth: 1,
+    borderColor: "rgba(244, 245, 247, 0.16)",
+    borderRadius: 16,
+    padding: 24,
+    gap: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  title: {
+    color: "#f4f5f7",
+    fontSize: 28,
+    fontWeight: "700",
+    letterSpacing: -0.02,
+    fontFamily: "Georgia",
+  },
+  hint: {
+    color: "#a6adb5",
+    fontSize: 15,
+    lineHeight: 20,
+    marginBottom: 4,
+  },
+  inputGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 12,
+  },
+  label: {
+    color: "#a6adb5",
+    fontSize: 12,
+    fontWeight: "600",
+    marginBottom: 6,
+  },
   input: {
-    backgroundColor: "#171717",
-    color: "#fafafa",
+    flex: 1,
+    backgroundColor: "rgba(244, 245, 247, 0.26)",
+    borderWidth: 1,
+    borderColor: "rgba(244, 245, 247, 0.16)",
     borderRadius: 10,
-    padding: 12,
+    color: "#f4f5f7",
     fontSize: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   button: {
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderRadius: 12,
+    paddingVertical: 14,
     alignItems: "center",
-    minHeight: 44,
-    opacity: 1,
+    minHeight: 52,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
   },
   buttonPrimary: {
-    backgroundColor: "#2563eb",
+    backgroundColor: "#2438e0",
   },
   buttonSecondary: {
-    backgroundColor: "#171717",
+    backgroundColor: "#22262e",
     borderWidth: 1,
-    borderColor: "#333333",
+    borderColor: "rgba(244, 245, 247, 0.16)",
+  },
+  buttonPressed: {
+    transform: [{ scale: 0.96 }],
   },
   buttonDisabled: {
     opacity: 0.5,
   },
-  buttonText: { color: "#ffffff", fontSize: 16, fontWeight: "600" },
-  buttonTextSecondary: { color: "#a3a3a3", fontSize: 16, fontWeight: "600" },
+  buttonText: {
+    color: "#131519",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  buttonTextSecondary: {
+    color: "#a6adb5",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  error: {
+    color: "#ff7a59",
+    fontSize: 13,
+  },
 });

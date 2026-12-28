@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { ApiClient, type Session } from "./src/api/apiClient";
 import { LoginView } from "./src/components/LoginView";
-import { RideMap } from "./src/components/RideMap";
 import { RideSetupView } from "./src/components/RideSetupView";
-import { SosButton } from "./src/components/SosButton";
-import { StopsView, type StopViewItem } from "./src/components/StopsView";
+import { MainView } from "./src/components/MainView";
 import type { QueuedPoint } from "./src/interfaces/offline";
+import { emptyRoutePlan, type RoutePlan } from "./src/route/route";
 import { downloadCorridorPack } from "./src/maps/offlinePacks";
 import { corridorBounds } from "./src/utils/offlineCorridor";
 import { QueueStore } from "./src/utils/offlineStore";
@@ -16,26 +15,31 @@ import { expoLocationProvider } from "./src/location/expoLocationProvider";
 import { useGoogleIdToken } from "./src/auth/useGoogleIdToken";
 const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN ?? "";
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
-/** Fallback area (Bengaluru) until the first GPS fix exists. */
 const FALLBACK_POINT = { lat: 12.9716, lng: 77.5946 };
-/** RideCom shell: login → ride setup → map, GPS tracking, sync, pullover. Session is in-memory only (shortcut, persist later). */
+
+type RouteStopInput = {
+  lat: number;
+  lng: number;
+  type: string;
+  label?: string;
+};
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [rideId, setRideId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [latestPoint, setLatestPoint] = useState<QueuedPoint | null>(null);
-  const [queueCount, setQueueCount] = useState(0);
-  const [tracking, setTracking] = useState(false);
-  const [packStatus, setPackStatus] = useState("");
+  const [route, setRoute] = useState<RoutePlan>(emptyRoutePlan);
   const [actionStatus, setActionStatus] = useState("");
-  const [showStops, setShowStops] = useState(false);
-  const [stops, setStops] = useState<StopViewItem[]>([]);
+  const [packStatus, setPackStatus] = useState("");
+  const [queueCount, setQueueCount] = useState(0);
   const trackerRef = useRef<LocationTracker | null>(null);
   const storeRef = useRef<QueueStore | null>(null);
   const apiRef = useRef<ApiClient>(new ApiClient(API_BASE_URL));
+  const trackingRef = useRef(false);
   useEffect(() => () => trackerRef.current?.stop(), []);
-  useEffect(() => { if (showStops) void handleLoadStops(); }, [showStops]);
+
   const getStore = (): QueueStore => {
     if (!storeRef.current) {
       storeRef.current = new QueueStore();
@@ -43,20 +47,20 @@ export default function App() {
     }
     return storeRef.current;
   };
+
   const getTracker = (): LocationTracker => {
     if (!trackerRef.current) {
       if (!session || !rideId) throw new Error("No active ride");
       const store = getStore();
-      const tracker = new LocationTracker(store, expoLocationProvider, rideId, session.user.id, {
+      trackerRef.current = new LocationTracker(store, expoLocationProvider, rideId, session.user.id, {
         onFix: (point) => {
           setLatestPoint(point);
-          setQueueCount(tracker.queuedCount());
         },
       });
-      trackerRef.current = tracker;
     }
     return trackerRef.current;
   };
+
   const handleLogin = async (idToken: string) => {
     setBusy(true);
     setError("");
@@ -68,9 +72,11 @@ export default function App() {
       setBusy(false);
     }
   };
+
   const google = useGoogleIdToken((idToken) => {
     void handleLogin(idToken);
   });
+
   const runRideAction = async (
     action: (token: string) => Promise<string>,
     failMessage: string,
@@ -79,13 +85,15 @@ export default function App() {
     setBusy(true);
     setError("");
     try {
-      setRideId(await action(session.accessToken));
+      const id = await action(session.accessToken);
+      setRideId(id);
     } catch {
       setError(failMessage);
     } finally {
       setBusy(false);
     }
   };
+
   const handleCreateRide = (joinCode: string) =>
     runRideAction(
       async (token) => (await apiRef.current.createRide(token, joinCode)).id,
@@ -99,70 +107,74 @@ export default function App() {
       },
       "Could not join that ride — check the ride ID.",
     );
+
   const handleToggleTracking = async () => {
     const tracker = getTracker();
-    if (tracking) { tracker.stop(); setTracking(false); return; }
+    if (trackingRef.current) { tracker.stop(); trackingRef.current = false; return; }
     const { status } = await tracker.start();
-    setTracking(status === "granted");
-    setQueueCount(tracker.queuedCount());
+    trackingRef.current = status === "granted";
   };
-  const handleSync = async () => {
+
+  const handleAddStop = async (input: RouteStopInput) => {
     if (!session || !rideId) return;
-    const store = getStore();
-    const points = store.all();
-    if (points.length === 0) {
-      setActionStatus("Nothing to sync yet.");
-      return;
-    }
     try {
-      const { stored } = await apiRef.current.syncPoints(session.accessToken, rideId, points);
-      store.takeBatch(points.length);
-      setQueueCount(store.count());
-      setActionStatus(`Synced ${stored} position(s) to the server.`);
+      await apiRef.current.addStop(session.accessToken, rideId, input);
+      setRoute((prev) => ({
+        ...prev,
+        stops: [...prev.stops, {
+          id: `stop-${Date.now()}`,
+          lat: input.lat,
+          lng: input.lng,
+          label: input.label ?? input.type,
+          type: input.type,
+          order: prev.stops.length,
+        }],
+      }));
     } catch {
-      setActionStatus("Sync failed — points stay queued for retry.");
+      setError("Could not add stop.");
     }
   };
-  const handleLoadStops = async () => {
-    if (!session || !rideId) return;
-    try { setStops(await apiRef.current.listStops(session.accessToken, rideId)); } catch { setError("Could not load stops."); }
-  };
-  const handleAddStop = async (input: { lat: number; lng: number; type: string }) => {
-    if (!session || !rideId) return;
-    try { await apiRef.current.addStop(session.accessToken, rideId, input); await handleLoadStops(); }
-    catch { setError("Could not add stop."); }
-  };
-  const sendRideEvent = async (
-    send: (token: string, ride: string, fix: QueuedPoint) => Promise<unknown>, okMessage: string, failMessage: string,
-  ) => {
-    if (!session || !rideId) return;
-    if (!latestPoint) {
-      setActionStatus("Start tracking to get a GPS fix first.");
-      return;
-    }
+
+  // Auto-sync queued positions every 20s while tracking.
+  useEffect(() => {
+    if (!trackingRef.current) return;
+    const iv = setInterval(async () => {
+      if (!session || !rideId) return;
+      const store = getStore();
+      const points = store.all();
+      if (points.length === 0) return;
+      try {
+        const count = points.length;
+        await apiRef.current.syncPoints(session.accessToken, rideId, points);
+        store.takeBatch(points.length);
+        setQueueCount(count);
+      } catch {
+        // points stay queued for retry
+      }
+    }, 20_000);
+    return () => clearInterval(iv);
+  }, [trackingRef.current, session, rideId]);
+
+  const handleSos = async () => {
+    if (!latestPoint) return;
     try {
-      await send(session.accessToken, rideId, latestPoint);
-      setActionStatus(okMessage);
+      await apiRef.current.triggerSos(session!.accessToken, rideId!, latestPoint);
+      setActionStatus("SOS sent to your ride group.");
     } catch {
-      setActionStatus(failMessage);
+      setActionStatus("SOS failed — check connection and retry.");
     }
   };
-  const toFix = (fix: QueuedPoint) => ({
-    lat: fix.lat, lng: fix.lng, speedMs: fix.speedMs,
-    headingDeg: fix.headingDeg, accuracyM: fix.accuracyM,
-  });
-  const handlePullover = () =>
-    sendRideEvent(
-      (token, ride, fix) => apiRef.current.triggerPullover(token, ride, toFix(fix)),
-      "Pullover sent to your ride group.",
-      "Pullover failed — check connection and retry.",
-    );
-  const handleSos = () =>
-    sendRideEvent(
-      (token, ride, fix) => apiRef.current.triggerSos(token, ride, toFix(fix)),
-      "SOS sent to your ride group.",
-      "SOS failed — check connection and retry.",
-    );
+
+  const handlePullover = async () => {
+    if (!latestPoint) return;
+    try {
+      await apiRef.current.triggerPullover(session!.accessToken, rideId!, latestPoint);
+      setActionStatus("Pullover sent to your ride group.");
+    } catch {
+      setActionStatus("Pullover failed — check connection and retry.");
+    }
+  };
+
   const handleDownloadOffline = async () => {
     const anchor = latestPoint ?? FALLBACK_POINT;
     try {
@@ -173,6 +185,7 @@ export default function App() {
       setPackStatus("Offline download unavailable (token or network).");
     }
   };
+
   if (!session) {
     return (
       <View style={styles.screen}>
@@ -196,52 +209,23 @@ export default function App() {
     );
   }
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" />
-      <Text style={styles.title}>RideCom</Text>
-      <RideMap accessToken={MAPBOX_ACCESS_TOKEN} position={latestPoint} />
-      <TouchableOpacity style={styles.button} onPress={handleToggleTracking}>
-        <Text style={styles.buttonText}>{tracking ? "Stop tracking" : "Start tracking"}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity style={styles.button} onPress={handleSync}>
-        <Text style={styles.buttonText}>Sync queued positions</Text>
-      </TouchableOpacity>
-      <TouchableOpacity style={styles.pulloverButton} onPress={handlePullover}>
-        <Text style={styles.buttonText}>Pull over</Text>
-      </TouchableOpacity>
-      <SosButton onSos={() => void handleSos()} />
-      <TouchableOpacity style={styles.button} onPress={handleDownloadOffline}>
-        <Text style={styles.buttonText}>Download offline area</Text>
-      </TouchableOpacity>
-      <TouchableOpacity style={styles.button} onPress={() => setShowStops(true)}>
-        <Text style={styles.buttonText}>Stops</Text>
-      </TouchableOpacity>
-      {!!packStatus && <Text style={styles.status}>{packStatus}</Text>}
-      {!!actionStatus && <Text style={styles.status}>{actionStatus}</Text>}
-      {latestPoint && (
-        <Text style={styles.status}>{`Latest fix: ${latestPoint.lat.toFixed(5)}, ${latestPoint.lng.toFixed(5)} (±${Math.round(latestPoint.accuracyM)} m)`}</Text>
-      )}
-      <Text style={styles.status}>
-        {queueCount === 0 ? "No queued positions. Fixes recorded offline will sync on reconnect." : `${queueCount} position(s) queued for sync.`}
-      </Text>
-      {showStops && (
-        <StopsView
-          stops={stops}
-          latestFix={latestPoint}
-          onAddStop={handleAddStop}
-          onClose={() => setShowStops(false)}
-          error={error}
-        />
-      )}
-    </View>
+    <MainView
+      accessToken={MAPBOX_ACCESS_TOKEN}
+      position={latestPoint}
+      route={route}
+      tracking={trackingRef.current}
+      onToggleTracking={handleToggleTracking}
+      onSos={handleSos}
+      onPullover={handlePullover}
+      onDownloadOffline={handleDownloadOffline}
+      onAddStop={handleAddStop}
+      actionStatus={actionStatus}
+      packStatus={packStatus}
+      queueCount={queueCount}
+    />
   );
 }
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#0a0a0a" },
-  container: { flex: 1, backgroundColor: "#0a0a0a", padding: 16, gap: 12 },
-  title: { color: "#fafafa", fontSize: 24, fontWeight: "600" },
-  status: { color: "#a3a3a3", fontSize: 14 },
-  button: { backgroundColor: "#2563eb", borderRadius: 10, paddingVertical: 12, alignItems: "center" },
-  pulloverButton: { backgroundColor: "#b45309", borderRadius: 10, paddingVertical: 12, alignItems: "center" },
-  buttonText: { color: "#ffffff", fontSize: 16, fontWeight: "600" },
+  screen: { flex: 1, backgroundColor: "#0e1013" },
 });
