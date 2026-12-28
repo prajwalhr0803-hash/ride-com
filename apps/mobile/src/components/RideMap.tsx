@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { ComponentRef } from "react";
 import Mapbox from "@rnmapbox/maps";
 import {
@@ -12,41 +7,55 @@ import {
   NavigationViewport,
 } from "@rnmapbox/navigation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, radii, spacing } from "../design/styles";
+import { colors, spacing } from "../design/styles";
 import type { QueuedPoint } from "../interfaces/offline";
 import type { Coordinate } from "../navigation/navigation";
 import type { Route } from "../navigation/types";
 import { Icon } from "./Icon";
+import { DestinationSearch } from "./DestinationSearch";
+import { rideMapStyles } from "./RideMap.styles";
+
+interface RideMember {
+  userId: string;
+  name: string;
+  lat: number;
+  lng: number;
+}
 
 interface RideMapProps {
   accessToken: string;
   position: QueuedPoint | null;
+  members: RideMember[];
   route: Route | null;
   destination: Coordinate | null;
   navigationActive: boolean;
-  selectingDestination: boolean;
   focusedCoordinate: Coordinate | null;
+  stopMode: boolean;
   onLocate: () => Promise<boolean>;
   onRecenter: () => void;
-  onSelectDestination: (destination: Coordinate) => void;
+  onAddStop: (input: { lat: number; lng: number }) => void;
+  onSearchResultPress: (coordinate: Coordinate) => void;
 }
 
-/** Full-bleed Mapbox map with rider recenter and route-selection controls. */
+/** Full-bleed Mapbox map with destination search, member markers and route preview. */
 export function RideMap({
   accessToken,
   position,
+  members,
   route,
   destination,
   navigationActive,
-  selectingDestination,
   focusedCoordinate,
+  stopMode,
   onLocate,
   onRecenter,
-  onSelectDestination,
+  onAddStop,
+  onSearchResultPress,
 }: RideMapProps) {
   const insets = useSafeAreaInsets();
   const camera = useRef<ComponentRef<typeof Mapbox.Camera>>(null);
   const [waitingForPosition, setWaitingForPosition] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const centerOnCoordinate = useCallback((coordinate: Coordinate) => {
     camera.current?.setCamera({
       centerCoordinate: coordinate,
@@ -72,8 +81,8 @@ export function RideMap({
 
   if (!accessToken) {
     return (
-      <View style={styles.fallback}>
-        <Text style={styles.fallbackText}>
+      <View style={rideMapStyles.fallback}>
+        <Text style={rideMapStyles.fallbackText}>
           {position
             ? `Mapbox token not configured. Last position: ${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`
             : "Mapbox token not configured. Waiting for the first position."}
@@ -100,16 +109,33 @@ export function RideMap({
     });
   };
 
+  const handleSearchChange = (text: string) => {
+    setSearchQuery(text);
+  };
+
   return (
-    <View style={styles.root}>
+    <View style={rideMapStyles.root}>
+      <DestinationSearch
+        accessToken={accessToken}
+        query={searchQuery}
+        onQueryChange={handleSearchChange}
+        onResultPress={onSearchResultPress}
+        onClose={() => {
+          setSearchQuery("");
+        }}
+      />
+
       <Mapbox.MapView
-        style={styles.map}
+        style={rideMapStyles.map}
         styleURL={Mapbox.StyleURL.Dark}
         mapViewImpl={route ? NAVIGATION_MAP_VIEW_IMPL : undefined}
         onLongPress={(feature) => {
-          if (selectingDestination && !navigationActive) {
-            const [longitude, latitude] = feature.geometry.coordinates;
-            onSelectDestination([longitude, latitude]);
+          const [longitude, latitude] = feature.geometry.coordinates;
+          if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return;
+          if (stopMode) {
+            onAddStop({ lat: latitude, lng: longitude });
+          } else {
+            onSearchResultPress([longitude, latitude]);
           }
         }}
       >
@@ -127,13 +153,24 @@ export function RideMap({
             }}
           />
         )}
+        {members.map((member) => (
+          <Mapbox.PointAnnotation
+            key={member.userId}
+            id={`member-${member.userId}`}
+            coordinate={[member.lng, member.lat]}
+          >
+            <View style={rideMapStyles.memberMarker}>
+              <View style={rideMapStyles.memberCore} />
+            </View>
+          </Mapbox.PointAnnotation>
+        ))}
         {position && (
           <Mapbox.PointAnnotation
             id="rider"
             coordinate={[position.lng, position.lat]}
           >
-            <View style={styles.riderMarker}>
-              <View style={styles.riderCore} />
+            <View style={rideMapStyles.riderMarker}>
+              <View style={rideMapStyles.riderCore} />
             </View>
           </Mapbox.PointAnnotation>
         )}
@@ -142,7 +179,7 @@ export function RideMap({
             id="destination"
             coordinate={routeDestination}
           >
-            <View style={styles.destinationMarker} />
+            <View style={rideMapStyles.destinationMarker} />
           </Mapbox.PointAnnotation>
         )}
       </Mapbox.MapView>
@@ -155,64 +192,10 @@ export function RideMap({
         }
         accessibilityState={{ busy: waitingForPosition }}
         onPress={recenter}
-        style={[styles.recenterButton, { top: insets.top + spacing[4] }]}
+        style={[rideMapStyles.recenterButton, { top: insets.top + spacing[2] + 104 }]}
       >
         <Icon name="Crosshair" size={22} color={colors.foreground} />
       </Pressable>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  map: { ...StyleSheet.absoluteFill },
-  fallback: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: spacing[4],
-    backgroundColor: colors.background,
-  },
-  fallbackText: {
-    color: colors.mutedForeground,
-    textAlign: "center",
-    lineHeight: 20,
-  },
-  riderMarker: {
-    width: 24,
-    height: 24,
-    borderRadius: radii.full,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.primary,
-    borderWidth: 3,
-    borderColor: colors.foreground,
-  },
-  riderCore: {
-    width: 6,
-    height: 6,
-    borderRadius: radii.full,
-    backgroundColor: colors.primaryForeground,
-  },
-  destinationMarker: {
-    width: 18,
-    height: 18,
-    borderRadius: radii.full,
-    backgroundColor: colors.destructive,
-    borderWidth: 3,
-    borderColor: colors.foreground,
-  },
-  recenterButton: {
-    position: "absolute",
-    right: spacing[4],
-    width: 52,
-    height: 52,
-    borderRadius: radii.full,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    boxShadow: "0 6px 18px rgba(0, 0, 0, 0.3)",
-  },
-});

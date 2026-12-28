@@ -1,7 +1,4 @@
-/** App-level hook: all state and handlers for RideCom shell.
- *  Keeps App.tsx thin by owning session, ride, tracking, and action state.
- */
-
+/** App-level hook: all state and handlers for RideCom shell. */
 import { useEffect, useRef, useState } from "react";
 import { ApiClient, type Session } from "../api/apiClient";
 import type { QueuedPoint } from "../interfaces/offline";
@@ -13,45 +10,27 @@ import { LocationTracker } from "../location/locationTracker";
 import { expoLocationProvider } from "../location/expoLocationProvider";
 import { useGoogleIdToken } from "../auth/useGoogleIdToken";
 import { locateRide, toggleRideTracking } from "../utils/rideLocationActions";
-import {
-  clearSession,
-  getStoredSession,
-  initSessionStore,
-  saveSession,
-  type StoredSession,
-} from "../auth/sessionStore";
+import { useLiveTracking } from "./useLiveTracking";
+import { clearSession, getStoredSession, initSessionStore, saveSession, type StoredSession } from "../auth/sessionStore";
 
 const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN ?? "";
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
 const FALLBACK_POINT = { lat: 12.9716, lng: 77.5946 };
-
 type RouteStopInput = { lat: number; lng: number; type: string; label?: string };
+interface RideMember { userId: string; name: string; lat: number; lng: number; }
 
 export interface UseAppReturn {
-  session: Session | null;
-  persistedSession: StoredSession | null;
-  rideId: string | null;
-  busy: boolean;
-  error: string;
-  latestPoint: QueuedPoint | null;
-  route: RoutePlan;
-  actionStatus: string;
-  packStatus: string;
-  queueCount: number;
-  tracking: boolean;
-  promptAsync: ReturnType<typeof useGoogleIdToken>["promptAsync"];
-  ready: boolean;
+  session: Session | null; persistedSession: StoredSession | null; rideId: string | null;
+  busy: boolean; error: string; latestPoint: QueuedPoint | null; route: RoutePlan;
+  actionStatus: string; packStatus: string; queueCount: number; tracking: boolean;
+  promptAsync: ReturnType<typeof useGoogleIdToken>["promptAsync"]; ready: boolean;
   setPersistedSession: (val: StoredSession | null) => void;
-  handleLogin: (idToken: string) => Promise<void>;
-  handleLogout: () => void;
-  handleCreateRide: (joinCode: string) => void;
-  handleJoinRide: (joinRideId: string) => void;
-  handleLocate: () => Promise<boolean>;
-  handleToggleTracking: () => void;
-  handleAddStop: (input: RouteStopInput) => void;
-  handleSos: () => void;
-  handlePullover: () => void;
-  handleDownloadOffline: () => void;
+  handleLogin: (idToken: string) => Promise<void>; handleLogout: () => void;
+  handleCreateRide: (joinCode: string) => void; handleJoinRide: (joinCode: string) => void;
+  startRideTracking: () => void; handleLocate: () => Promise<boolean>;
+  handleAddStop: (input: RouteStopInput) => void; handleSos: () => void;
+  handlePullover: () => void; handleDownloadOffline: () => void;
+  members: RideMember[]; sosEvent: { userId: string; userName: string; lat: number; lng: number; triggeredAt: number } | null;
 }
 
 export function useApp(): UseAppReturn {
@@ -66,14 +45,13 @@ export function useApp(): UseAppReturn {
   const [packStatus, setPackStatus] = useState("");
   const [queueCount, setQueueCount] = useState(0);
   const [tracking, setTracking] = useState(false);
+  const { members, sosEvent } = useLiveTracking({ session, rideId, latestPoint });
 
   const trackerRef = useRef<LocationTracker | null>(null);
   const storeRef = useRef<QueueStore | null>(null);
   const apiRef = useRef(new ApiClient(API_BASE_URL));
   const trackingRef = useRef(false);
-
   useEffect(() => () => trackerRef.current?.stop(), []);
-
   useEffect(() => {
     initSessionStore();
     const stored = getStoredSession();
@@ -82,83 +60,45 @@ export function useApp(): UseAppReturn {
       setSession({ accessToken: stored.accessToken, user: { id: stored.userId, name: stored.userName } });
     }
   }, []);
-
   const { promptAsync, ready } = useGoogleIdToken((idToken: string) => void handleLogin(idToken));
-
   const handleLogin = async (idToken: string) => {
-    setBusy(true);
-    setError("");
+    setBusy(true); setError("");
     try {
       const sess = await apiRef.current.loginGoogle(idToken);
       setSession(sess);
       const stored: StoredSession = { accessToken: sess.accessToken, userId: sess.user.id, userName: sess.user.name, email: null, pictureUrl: null, bloodGroup: null };
-      saveSession(stored);
-      setPersistedSession(stored);
-    } catch {
-      setError("Login failed — check the token and API server.");
-    } finally {
-      setBusy(false);
-    }
+      saveSession(stored); setPersistedSession(stored);
+    } catch { setError("Login failed — check the token and API server."); }
+    finally { setBusy(false); }
   };
   const handleLogout = () => {
-    trackerRef.current?.stop();
-    trackerRef.current = null;
-    trackingRef.current = false;
-    setTracking(false);
-    clearSession();
-    setSession(null);
-    setPersistedSession(null);
-    setRideId(null);
-    setRoute(emptyRoutePlan);
+    trackerRef.current?.stop(); trackerRef.current = null; trackingRef.current = false;
+    setTracking(false); clearSession(); setSession(null); setPersistedSession(null);
+    setRideId(null); setRoute(emptyRoutePlan);
   };
   const runRideAction = async (action: (token: string) => Promise<string>, failMessage: string) => {
     if (!session) return;
-    setBusy(true);
-    setError("");
+    setBusy(true); setError("");
     try {
-      const id = await action(session.accessToken);
-      setRideId(id);
+      const id = await action(session.accessToken); setRideId(id);
     } catch (error) {
-      setError(
-        error instanceof Error && error.message
-          ? error.message
-          : failMessage,
-      );
-    } finally {
-      setBusy(false);
-    }
+      setError(error instanceof Error && error.message ? error.message : failMessage);
+    } finally { setBusy(false); }
   };
   const handleCreateRide = (joinCode: string) =>
-    runRideAction(
-      async (token) => (await apiRef.current.createRide(token, joinCode)).id,
-      "Could not create ride — is the API server running?"
-    );
-  const handleJoinRide = (joinRideId: string) =>
-    runRideAction(
-      async (token) => { await apiRef.current.joinRide(token, joinRideId); return joinRideId; },
-      "Could not join that ride — check the ride ID."
-    );
-  const handleToggleTracking = async () => {
-    await toggleRideTracking({
-      getTracker,
-      trackingRef,
-      setTracking,
-      setStatus: setActionStatus,
-    });
+    runRideAction(async (token) => (await apiRef.current.createRide(token, joinCode)).id, "Could not create ride — is the API server running?");
+  const handleJoinRide = (joinCode: string) =>
+    runRideAction(async (token) => { await apiRef.current.joinByCode(token, joinCode); return joinCode; }, "Could not join that ride — check the invite code.");
+  const startRideTracking = async () => {
+    if (!session || !rideId) return;
+    if (trackingRef.current) return;
+    try {
+      await toggleRideTracking({ getTracker, trackingRef, setTracking, setStatus: setActionStatus });
+    } catch { setActionStatus("Tracking unavailable — check location permissions."); }
   };
-
   const handleLocate = (): Promise<boolean> =>
-    locateRide({
-      rideId,
-      userId: session?.user.id ?? null,
-      getFix: () => expoLocationProvider.getCurrentPositionAsync(),
-      setPoint: setLatestPoint,
-      setStatus: setActionStatus,
-    });
-  const getStore = (): QueueStore => {
-    if (!storeRef.current) { storeRef.current = new QueueStore(); storeRef.current.init(); }
-    return storeRef.current;
-  };
+    locateRide({ rideId, userId: session?.user.id ?? null, getFix: () => expoLocationProvider.getCurrentPositionAsync(), setPoint: setLatestPoint, setStatus: setActionStatus });
+  const getStore = (): QueueStore => { if (!storeRef.current) { storeRef.current = new QueueStore(); storeRef.current.init(); } return storeRef.current; };
   function getTracker(): LocationTracker {
     if (!trackerRef.current) {
       if (!session || !rideId) throw new Error("No active ride");
@@ -174,10 +114,7 @@ export function useApp(): UseAppReturn {
       await apiRef.current.addStop(session.accessToken, rideId, input);
       setRoute((prev) => ({ ...prev, stops: [...prev.stops, { id: `stop-${Date.now()}`, lat: input.lat, lng: input.lng, label: input.label ?? input.type, type: input.type, order: prev.stops.length }] }));
       setActionStatus("Stop added.");
-    } catch {
-      setError("Could not add stop.");
-      setActionStatus("Could not add stop — check connection and retry.");
-    }
+    } catch { setError("Could not add stop."); setActionStatus("Could not add stop — check connection and retry."); }
   };
   useEffect(() => {
     if (!trackingRef.current) return;
@@ -189,58 +126,42 @@ export function useApp(): UseAppReturn {
       try {
         const count = points.length;
         await apiRef.current.syncPoints(session.accessToken, rideId, points);
-        store.takeBatch(points.length);
-        setQueueCount(count);
+        store.takeBatch(points.length); setQueueCount(count);
       } catch { /* points stay queued for retry */ }
     }, 20_000);
     return () => clearInterval(iv);
   }, [trackingRef.current, session, rideId]);
   const handleSos = async () => {
-    if (!latestPoint) {
-      setActionStatus("Waiting for a GPS fix before sending SOS.");
-      return;
-    }
+    if (!latestPoint) { setActionStatus("Waiting for a GPS fix before sending SOS."); return; }
     setActionStatus("Sending SOS…");
     try {
       await apiRef.current.triggerSos(session!.accessToken, rideId!, latestPoint);
       setActionStatus("SOS sent to your ride group.");
-    } catch {
-      setActionStatus("SOS failed — check connection and retry.");
-    }
+    } catch { setActionStatus("SOS failed — check connection and retry."); }
   };
-
   const handlePullover = async () => {
-    if (!latestPoint) {
-      setActionStatus("Waiting for a GPS fix before sending pull-over.");
-      return;
-    }
+    if (!latestPoint) { setActionStatus("Waiting for a GPS fix before sending pull-over."); return; }
     setActionStatus("Sending pull-over…");
     try {
       await apiRef.current.triggerPullover(session!.accessToken, rideId!, latestPoint);
       setActionStatus("Pullover sent to your ride group.");
-    } catch {
-      setActionStatus("Pullover failed — check connection and retry.");
-    }
+    } catch { setActionStatus("Pull-over failed — check your network and retry."); }
   };
-
   const handleDownloadOffline = async () => {
     const anchor = latestPoint ?? FALLBACK_POINT;
     try {
       setPackStatus("Downloading offline area…");
       await downloadCorridorPack("ride-corridor", corridorBounds([anchor]), MAPBOX_ACCESS_TOKEN, (p) => setPackStatus(`Downloading offline area… ${p}%`));
       setPackStatus("Offline area ready — map works without network in this area.");
-    } catch {
-      setPackStatus("Offline download unavailable (token or network).");
-    }
+    } catch { setPackStatus("Offline download unavailable (token or network)."); }
   };
 
   return {
     session, persistedSession, rideId, busy, error, latestPoint, route,
-    actionStatus, packStatus, queueCount, tracking, promptAsync,
-    ready,
+    actionStatus, packStatus, queueCount, tracking, promptAsync, ready,
     setPersistedSession,
     handleLogin, handleLogout, handleCreateRide, handleJoinRide,
-    handleLocate, handleToggleTracking, handleAddStop, handleSos, handlePullover,
-    handleDownloadOffline,
+    startRideTracking, handleLocate, handleAddStop, handleSos, handlePullover,
+    handleDownloadOffline, members, sosEvent,
   };
 }

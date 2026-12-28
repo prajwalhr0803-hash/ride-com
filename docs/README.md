@@ -31,6 +31,7 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-28 | [Map search, live tracking, and startup recovery](log/2026-12-28-map-search-live-tracking.md) | pending |
 | 2026-12-28 | [Mobile UI/UX redesign — login and create/join rides](log/2026-12-28-mobile-ui-redesign.md) | uncommitted |
 | 2026-12-28 | [Google OAuth native client IDs](log/2026-12-28-google-oauth-native-clients.md) | uncommitted |
 | 2026-12-28 | [Mapbox ride navigation](log/2026-12-28-mapbox-ride-navigation.md) | uncommitted |

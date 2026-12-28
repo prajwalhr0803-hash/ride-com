@@ -65,6 +65,11 @@ export class ApiClient {
     return this.post(`/rides/${rideId}/join`, token, {});
   }
 
+  /** Join an existing ride by invite code name instead of UUID. */
+  async joinByCode(token: string, joinCode: string): Promise<unknown> {
+    return this.post("/rides/join-by-code", token, { joinCode });
+  }
+
   /** Send batched offline-queued points to POST /rides/{id}/sync. */
   async syncPoints(
     token: string,

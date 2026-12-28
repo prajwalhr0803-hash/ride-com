@@ -1,15 +1,67 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+beforeEach(() => {
+  searchPlacesMock.mockReset().mockResolvedValue([]);
+});
 afterEach(cleanup);
 
-const { setAccessTokenMock } = vi.hoisted(() => ({
+const { setAccessTokenMock, searchPlacesMock } = vi.hoisted(() => ({
   setAccessTokenMock: vi.fn(),
+  searchPlacesMock: vi.fn(),
 }));
 
+function getStyleValue(style: unknown, property: string): unknown {
+  const candidates = Array.isArray(style) ? style : [style];
+  const match = candidates.find((candidate): candidate is Record<string, unknown> =>
+    typeof candidate === "object" && candidate !== null && property in candidate
+  );
+  return match?.[property];
+}
+
 vi.mock("react-native", () => ({
+  ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Pressable: ({
+    children,
+    onPress,
+    accessibilityLabel,
+    style,
+  }: {
+    children?: ReactNode;
+    onPress?: () => void;
+    accessibilityLabel?: string;
+    style?: unknown;
+  }) => (
+    <button
+      aria-label={accessibilityLabel}
+      data-top={String(getStyleValue(style, "top"))}
+      onClick={() => onPress?.()}
+    >
+      {children}
+    </button>
+  ),
+  View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
+  TextInput: ({
+    value,
+    onChangeText,
+    placeholder,
+    onFocus,
+  }: {
+    value?: string;
+    onChangeText?: (text: string) => void;
+    placeholder?: string;
+    onFocus?: () => void;
+  }) => (
+    <input
+      placeholder={placeholder}
+      value={value}
+      onFocus={onFocus}
+      onChange={(event) => onChangeText?.(event.target.value)}
+    />
+  ),
+  TouchableOpacity: ({
     children,
     onPress,
     accessibilityLabel,
@@ -22,13 +74,12 @@ vi.mock("react-native", () => ({
       {children}
     </button>
   ),
-  View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-  Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
   StyleSheet: {
     create: (styles: unknown) => styles,
     absoluteFill: {},
   },
 }));
+vi.mock("../utils/mapboxSearch", () => ({ searchPlaces: searchPlacesMock }));
 
 vi.mock("@rnmapbox/maps", () => ({
   default: {
@@ -85,23 +136,26 @@ const position: QueuedPoint = {
 
 function renderMap(props: Partial<ComponentProps<typeof RideMap>> = {}) {
   const onLocate = vi.fn(async () => true);
-  const onSelectDestination = vi.fn();
+  const onAddStop = vi.fn();
+  const { onSearchResultPress = vi.fn(), ...mapProps } = props;
   render(
     <RideMap
       accessToken="pk.test"
       position={position}
+      members={[]}
       route={null}
       destination={null}
       navigationActive={false}
-      selectingDestination={false}
       focusedCoordinate={null}
+      stopMode={false}
       onLocate={onLocate}
       onRecenter={vi.fn()}
-      onSelectDestination={onSelectDestination}
-      {...props}
+      onAddStop={onAddStop}
+      onSearchResultPress={onSearchResultPress}
+      {...mapProps}
     />,
   );
-  return { onLocate, onSelectDestination };
+  return { onLocate, onAddStop, onSearchResultPress };
 }
 
 describe("RideMap", () => {
@@ -110,14 +164,16 @@ describe("RideMap", () => {
       <RideMap
         accessToken=""
         position={position}
+        members={[]}
         route={null}
         destination={null}
         navigationActive={false}
-        selectingDestination={false}
         focusedCoordinate={null}
+        stopMode={false}
         onLocate={vi.fn(async () => false)}
         onRecenter={vi.fn()}
-        onSelectDestination={vi.fn()}
+        onAddStop={vi.fn()}
+        onSearchResultPress={vi.fn()}
       />,
     );
     expect(screen.getByText(/Mapbox token not configured/)).toBeTruthy();
@@ -132,13 +188,43 @@ describe("RideMap", () => {
 
   it("requests a one-shot GPS fix when recenter is pressed without a position", () => {
     const { onLocate } = renderMap({ position: null });
-    fireEvent.click(screen.getByRole("button", { name: "Show my location" }));
+    const recenter = screen.getByRole("button", { name: "Show my location" });
+    expect(Number(recenter.getAttribute("data-top"))).toBeGreaterThan(100);
+    fireEvent.click(recenter);
     expect(onLocate).toHaveBeenCalledOnce();
   });
 
-  it("selects a destination from a long press only while selection is active", () => {
-    const { onSelectDestination } = renderMap({ selectingDestination: true });
+  it("searches the map and sends a selected destination to route planning", async () => {
+    searchPlacesMock.mockResolvedValueOnce([
+      { label: "Brigade Road, Bengaluru", coordinate: [77.6, 12.9] },
+    ]);
+    const { onSearchResultPress } = renderMap();
+    fireEvent.change(screen.getByPlaceholderText("Search destination…"), {
+      target: { value: "Brigade Road" },
+    });
+    fireEvent.click(await screen.findByRole("button", {
+      name: "Go to Brigade Road, Bengaluru",
+    }));
+    expect(searchPlacesMock).toHaveBeenCalledWith("pk.test", "Brigade Road");
+    expect(onSearchResultPress).toHaveBeenCalledWith([77.6, 12.9]);
+  });
+
+  it("shows no results when map search fails", async () => {
+    searchPlacesMock.mockRejectedValueOnce(new Error("network down"));
+    renderMap();
+    fireEvent.change(screen.getByPlaceholderText("Search destination…"), {
+      target: { value: "Brigade Road" },
+    });
+    // Wait for debounced search to complete
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(screen.queryByRole("button", { name: "Go to Brigade Road" })).toBeNull();
+    expect(screen.getByText(/check your network and retry/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  it("adds a map pin after Add Stop mode is enabled", () => {
+    const { onAddStop } = renderMap({ stopMode: true });
     fireEvent.contextMenu(screen.getByTestId("mapview"));
-    expect(onSelectDestination).toHaveBeenCalledWith([77.6, 13]);
+    expect(onAddStop).toHaveBeenCalledWith({ lat: 13, lng: 77.6 });
   });
 });

@@ -1,0 +1,172 @@
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, fontSizes, radii, spacing } from "../design/styles";
+import { Icon } from "./Icon";
+import type { Coordinate } from "../navigation/navigation";
+import { usePlaceSearch } from "../utils/usePlaceSearch";
+
+interface DestinationSearchProps {
+  accessToken: string;
+  query: string;
+  onQueryChange: (query: string) => void;
+  onResultPress: (coordinate: Coordinate) => void;
+  onClose: () => void;
+}
+
+/** Destination search bar + results overlay, always visible above the map
+ *  (Google Maps UX — no separate "Plan a route" button). */
+export function DestinationSearch({
+  accessToken,
+  query,
+  onQueryChange,
+  onResultPress,
+  onClose,
+}: DestinationSearchProps) {
+  const { results, loading, complete, error, retry } = usePlaceSearch(accessToken, query);
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View style={[styles.root, { top: insets.top + spacing[2] }]}>
+      <View style={styles.searchContainer}>
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search destination…"
+          value={query}
+          onChangeText={onQueryChange}
+          placeholderTextColor={colors.mutedForeground}
+          autoCorrect={false}
+          autoCapitalize="words"
+          returnKeyType="done"
+        />
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
+          onPress={onClose}
+          style={styles.closeSearch}
+        >
+          <Icon name="Close" size={20} color={colors.foreground} />
+        </TouchableOpacity>
+      </View>
+
+      {!!query.trim() && (
+        <ScrollView
+          style={styles.searchResults}
+          contentContainerStyle={styles.searchResultsContent}
+        >
+          {results.map((result) => (
+            <TouchableOpacity
+              key={`${result.label}-${result.coordinate.join(",")}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Go to ${result.label}`}
+              onPress={() => {
+                onResultPress(result.coordinate);
+                onClose();
+              }}
+              style={styles.searchResultRow}
+            >
+              <Icon name="MapPin" size={16} color={colors.primary} />
+              <Text style={styles.searchResultText}>{result.label}</Text>
+            </TouchableOpacity>
+          ))}
+          {loading && (
+            <Text style={styles.searchStatus}>Searching places…</Text>
+          )}
+          {complete && !error && results.length === 0 && (
+            <Text style={styles.searchStatus}>No places found.</Text>
+          )}
+          {!!error && (
+            <View style={styles.searchFeedback}>
+              <Text style={styles.searchStatus}>{error}</Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={retry}
+                style={styles.retryButton}
+              >
+                <Text style={styles.retryText}>Retry</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    position: "absolute",
+    top: spacing[4],
+    left: spacing[4],
+    right: spacing[8] + spacing[8],
+    zIndex: 30,
+  },
+  searchContainer: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
+  searchInput: {
+    flex: 1,
+    backgroundColor: colors.input,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    color: colors.foreground,
+    fontSize: fontSizes.base,
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+    height: 56,
+  },
+  closeSearch: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  searchResults: {
+    position: "absolute",
+    top: spacing[4] + 60,
+    left: 0,
+    right: 0,
+    maxHeight: 300,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    zIndex: 35,
+  },
+  searchResultsContent: { paddingVertical: spacing[2] },
+  searchResultRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  searchResultText: {
+    color: colors.foreground,
+    fontSize: fontSizes.base,
+    marginLeft: spacing[3],
+    flex: 1,
+  },
+  searchStatus: {
+    color: colors.mutedForeground,
+    fontSize: fontSizes.sm,
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+  },
+  searchFeedback: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingRight: spacing[2],
+  },
+  retryButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  retryText: {
+    color: colors.primary,
+    fontSize: fontSizes.sm,
+    fontWeight: "600",
+  },
+});

@@ -2,6 +2,14 @@ import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+function getStyleValue(style: unknown, property: string): unknown {
+  const candidates = Array.isArray(style) ? style : [style];
+  const match = candidates.find((candidate): candidate is Record<string, unknown> =>
+    typeof candidate === "object" && candidate !== null && property in candidate
+  );
+  return match?.[property];
+}
+
 afterEach(cleanup);
 
 vi.mock("react-native", () => ({
@@ -14,12 +22,22 @@ vi.mock("react-native", () => ({
     accessibilityLabel?: string;
     onPress?: () => void;
   }) => (
-    <button aria-label={accessibilityLabel} onClick={() => onPress?.()}>
+    <button
+      aria-label={accessibilityLabel}
+      onClick={() => onPress?.()}
+    >
       {children}
     </button>
   ),
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
-  View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  View: ({ children, style }: { children?: ReactNode; style?: unknown }) => (
+    <div
+      data-top={String(getStyleValue(style, "top"))}
+      data-gap={String(getStyleValue(style, "gap"))}
+    >
+      {children}
+    </div>
+  ),
   StyleSheet: {
     create: (styles: unknown) => styles,
     absoluteFillObject: {},
@@ -67,15 +85,16 @@ describe("RideMapChrome", () => {
     render(
       <RideMapChrome
         position={position}
-        route={emptyRoutePlan}
+        routePlan={emptyRoutePlan}
         queueCount={0}
         actionStatus="Sending SOS…"
         packStatus=""
         onAddStop={vi.fn()}
         onSelectStop={vi.fn()}
+        onToggleStopMode={vi.fn()}
+        stopMode={false}
       />,
     );
-    expect(screen.getByText("RIDECOM")).toBeTruthy();
     expect(screen.getByText("Sending SOS…")).toBeTruthy();
     expect(screen.getByText(/GPS · 12\.97160, 77\.59460/)).toBeTruthy();
   });
@@ -84,15 +103,40 @@ describe("RideMapChrome", () => {
     render(
       <RideMapChrome
         position={position}
-        route={emptyRoutePlan}
+        routePlan={emptyRoutePlan}
         queueCount={0}
         actionStatus=""
         packStatus=""
         onAddStop={vi.fn()}
         onSelectStop={vi.fn()}
+        onToggleStopMode={vi.fn()}
+        stopMode={false}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Open route stops" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open route stops list" }));
     expect(screen.getByText("Route stops panel")).toBeTruthy();
+  });
+
+  it("toggles map stop selection mode", () => {
+    const onToggleStopMode = vi.fn();
+    render(
+      <RideMapChrome
+        position={position}
+        routePlan={emptyRoutePlan}
+        queueCount={0}
+        actionStatus=""
+        packStatus=""
+        onAddStop={vi.fn()}
+        onSelectStop={vi.fn()}
+        onToggleStopMode={onToggleStopMode}
+        stopMode={false}
+      />,
+    );
+    const addStop = screen.getByRole("button", { name: "Add stop" });
+    const stops = screen.getByRole("button", { name: "Open route stops list" });
+    expect(addStop.parentElement).toBe(stops.parentElement);
+    expect(Number(addStop.parentElement?.getAttribute("data-gap"))).toBeGreaterThan(0);
+    fireEvent.click(addStop);
+    expect(onToggleStopMode).toHaveBeenCalledOnce();
   });
 });

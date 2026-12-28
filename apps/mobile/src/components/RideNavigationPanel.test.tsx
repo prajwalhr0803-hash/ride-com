@@ -61,14 +61,11 @@ function renderPanel(overrides: Partial<ComponentProps<typeof RideNavigationPane
       state={state}
       active={false}
       route={route}
-      selectingDestination={false}
       planning={false}
       hasNavigated={false}
       onStart={vi.fn()}
       onExit={vi.fn()}
       onEnd={vi.fn()}
-      onPlan={vi.fn()}
-      onCancelSelection={vi.fn()}
       {...overrides}
     />,
   );
@@ -100,11 +97,8 @@ describe("RideNavigationPanel", () => {
     expect(screen.getByText("Turn guidance")).toBeTruthy();
   });
 
-  it("shows destination selection guidance and can cancel", () => {
-    const onCancelSelection = vi.fn();
-    renderPanel({ route: null, selectingDestination: true, onCancelSelection });
-    expect(screen.getByText("Long-press the map to set a destination")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel route selection" }));
-    expect(onCancelSelection).toHaveBeenCalledOnce();
+  it("shows progress while a selected destination is being routed", () => {
+    renderPanel({ route: null, planning: true });
+    expect(screen.getByText("Finding route…")).toBeTruthy();
   });
 });

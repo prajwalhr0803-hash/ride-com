@@ -3,10 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 beforeEach(() => vi.stubEnv("EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN", "pk.test"));
-afterEach(() => {
-  cleanup();
-  vi.unstubAllEnvs();
-});
+const { shouldFailPullover } = vi.hoisted(() => ({ shouldFailPullover: { value: false } }));
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); shouldFailPullover.value = false; });
 
 const queued: unknown[] = [];
 const gpsFix = {
@@ -22,11 +20,11 @@ const gpsFix = {
 
 vi.mock("expo-sqlite", () => ({
   openDatabaseSync: vi.fn(() => ({
-    execSync: vi.fn(),
-    closeSync: vi.fn(),
-    getAllSync: vi.fn(() => []),
-    runSync: vi.fn(),
+    execSync: vi.fn(), closeSync: vi.fn(), getAllSync: vi.fn(() => []), runSync: vi.fn(),
   })),
+}));
+vi.mock("socket.io-client", () => ({
+  io: vi.fn(() => ({ disconnect: vi.fn(), emit: vi.fn(), on: vi.fn() })),
 }));
 
 vi.mock("./src/api/apiClient", () => ({
@@ -47,6 +45,7 @@ vi.mock("./src/api/apiClient", () => ({
       return { stored: queued.length, skipped: 0 };
     }
     async triggerPullover() {
+      if (shouldFailPullover.value) throw new Error("network down");
       return { eventId: "evt-1" };
     }
     async triggerSos() {
@@ -54,14 +53,11 @@ vi.mock("./src/api/apiClient", () => ({
     }
   },
 }));
-
 vi.mock("./src/auth/useGoogleIdToken", () => ({
   useGoogleIdToken: (onIdToken: (idToken: string) => void) => ({
-    ready: true,
-    promptAsync: async () => onIdToken("google-id-token"),
+    ready: true, promptAsync: async () => onIdToken("google-id-token"),
   }),
 }));
-
 vi.mock("./src/utils/offlineStore", () => ({
   QueueStore: class {
     init() {}
@@ -80,7 +76,6 @@ vi.mock("./src/utils/offlineStore", () => ({
     }
   },
 }));
-
 vi.mock("./src/location/expoLocationProvider", () => ({
   expoLocationProvider: {
     requestForegroundPermissionsAsync: vi.fn(async () => ({ status: "granted" })),
@@ -139,7 +134,6 @@ vi.mock("react-native", () => ({
 }));
 
 vi.mock("expo-status-bar", () => ({ StatusBar: () => null }));
-
 vi.mock("@rnmapbox/maps", () => ({
   default: {
     setAccessToken: vi.fn(),
@@ -182,13 +176,11 @@ vi.mock("react-native-safe-area-context", () => ({
   SafeAreaProvider: ({ children }: { children?: ReactNode }) => <>{children}</>,
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
-
 vi.mock("./src/components/Icon", () => ({
   Icon: ({ name }: { name: string }) => <span>{name}</span>,
 }));
 
 import App from "./App";
-
 async function renderToRideShell() {
   render(<App />);
   fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
@@ -197,22 +189,17 @@ async function renderToRideShell() {
     { target: { value: "ABC123" } },
   );
   fireEvent.click(screen.getByText("Create a ride"));
-  expect(await screen.findByText("Start tracking")).toBeTruthy();
+  expect(await screen.findByText(/GPS · 12\.97160, 77\.59460/)).toBeTruthy();
 }
-
 describe("App", () => {
   it("shows the login screen before anything else", () => {
     render(<App />);
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
-    expect(screen.queryByText("Start tracking")).toBeNull();
   });
 
-  it("start tracking shows the latest fix", async () => {
+  it("automatically tracks a ride", async () => {
     await renderToRideShell();
-    fireEvent.click(screen.getByText("Start tracking"));
     expect(await screen.findByText(/GPS · 12\.97160, 77\.59460/)).toBeTruthy();
-    fireEvent.click(screen.getByText("Stop tracking"));
-    expect(screen.getByText("Start tracking")).toBeTruthy();
   });
 
   it("recenter requests and displays a one-shot GPS position", async () => {
@@ -223,21 +210,26 @@ describe("App", () => {
 
   it("pullover sends the latest fix to the ride", async () => {
     await renderToRideShell();
-    fireEvent.click(screen.getByText("Start tracking"));
     expect(await screen.findByText(/GPS ·/)).toBeTruthy();
     fireEvent.click(screen.getByText("Pull over"));
     expect(await screen.findByText(/Pullover sent/)).toBeTruthy();
   });
 
-  it("sos sends after the cancel countdown elapses", async () => {
+  it("reports a network failure when pullover cannot be sent", async () => {
+    shouldFailPullover.value = true;
     await renderToRideShell();
-    fireEvent.click(screen.getByText("Start tracking"));
     expect(await screen.findByText(/GPS ·/)).toBeTruthy();
-    vi.useFakeTimers();
+    fireEvent.click(screen.getByText("Pull over"));
+    expect(
+      await screen.findByText("Pull-over failed — check your network and retry."),
+    ).toBeTruthy();
+  });
+
+  it("sos sends immediately on press", async () => {
+    await renderToRideShell();
+    expect(await screen.findByText(/GPS ·/)).toBeTruthy();
     fireEvent.click(screen.getByText("SOS"));
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(screen.getByText(/SOS sent/)).toBeTruthy();
-    vi.useRealTimers();
+    await screen.findByText(/SOS sent/);
   });
 
   it("offline button reports unavailable without a token instead of crashing", async () => {

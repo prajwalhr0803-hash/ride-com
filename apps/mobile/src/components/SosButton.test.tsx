@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => {
   cleanup();
@@ -26,28 +26,17 @@ vi.mock("./Icon", () => ({
 
 import { SosButton } from "./SosButton";
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
 describe("SosButton", () => {
-  it("sends the SOS after the countdown when not cancelled", async () => {
+  it("sends SOS immediately on press", () => {
     const onSos = vi.fn();
     render(<SosButton onSos={onSos} />);
     fireEvent.click(screen.getByText("SOS"));
-    expect(screen.getByText(/SOS in 5s/)).toBeTruthy();
-    await vi.advanceTimersByTimeAsync(5000);
     expect(onSos).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("SOS")).toBeTruthy();
   });
 
-  it("cancels when tapped again during the countdown", () => {
-    const onSos = vi.fn();
-    render(<SosButton onSos={onSos} />);
-    fireEvent.click(screen.getByText("SOS"));
-    fireEvent.click(screen.getByText(/tap to cancel/));
-    vi.advanceTimersByTime(10000);
-    expect(onSos).not.toHaveBeenCalled();
+  it("renders SOS button with alert icon", () => {
+    render(<SosButton onSos={vi.fn()} />);
     expect(screen.getByText("SOS")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "SOS" })).toBeTruthy();
   });
 });

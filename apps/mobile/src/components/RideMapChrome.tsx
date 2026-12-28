@@ -9,53 +9,62 @@ import { Icon } from "./Icon";
 import { StopListPanel } from "./StopListPanel";
 
 interface RideMapChromeProps {
+  accessToken?: string;
   position: QueuedPoint | null;
-  route: RoutePlan;
+  routePlan: RoutePlan;
   queueCount: number;
   actionStatus: string;
   packStatus: string;
   error?: string;
   onAddStop: (input: { lat: number; lng: number; type: string; label?: string }) => void;
   onSelectStop: (stop: { lat: number; lng: number }) => void;
+  onToggleStopMode: () => void;
+  stopMode: boolean;
 }
 
-/** Keeps the brand, map status and native stops sheet above the live map. */
+/** Keeps the brand, map status and stops controls above the live map. */
 export function RideMapChrome({
+  accessToken = "",
   position,
-  route,
+  routePlan,
   queueCount,
   actionStatus,
   packStatus,
   error = "",
   onAddStop,
   onSelectStop,
+  onToggleStopMode,
+  stopMode,
 }: RideMapChromeProps) {
   const insets = useSafeAreaInsets();
   const [stopsPresented, setStopsPresented] = useState(false);
-  const stops = routeWaypoints(route);
+  const stops = routeWaypoints(routePlan);
 
   return (
     <View pointerEvents="box-none" style={styles.root}>
-      <View style={[styles.brand, { top: insets.top + spacing[3] }]}>
-        <Icon name="Route" size={16} color={colors.primary} />
-        <Text style={styles.brandText}>RIDECOM</Text>
+      <View style={[styles.mapControls, { top: insets.top + spacing[2] }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={stopMode ? "Stop adding stops" : "Add stop"}
+          onPress={onToggleStopMode}
+          style={[styles.mapControlButton, stopMode && styles.stopModeActive]}
+        >
+          <Icon name={stopMode ? "Close" : "MapPin"} size={20} color={colors.foreground} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open route stops list"
+          onPress={() => setStopsPresented(true)}
+          style={styles.mapControlButton}
+        >
+          <Icon name="Route" size={20} color={colors.foreground} />
+        </Pressable>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Open route stops"
-        onPress={() => setStopsPresented(true)}
-        style={[styles.stopsButton, { top: insets.top + spacing[3] }]}
-      >
-        <Icon name="MapPin" size={17} color={colors.foreground} />
-        <Text style={styles.stopsButtonText}>Stops</Text>
-      </Pressable>
 
       {(actionStatus || packStatus || error) && (
         <View style={[styles.statusStack, { bottom: 220 + insets.bottom }]}>
           {[actionStatus, packStatus, error].filter(Boolean).map((message) => (
-            <Text key={message} style={styles.statusText}>
-              {message}
-            </Text>
+            <Text key={message} style={styles.statusText}>{message}</Text>
           ))}
         </View>
       )}
@@ -65,9 +74,7 @@ export function RideMapChrome({
         </Text>
       )}
       <Text style={[styles.queueMeta, { bottom: 58 + insets.bottom }]}>
-        {queueCount === 0
-          ? "Offline queue clear"
-          : `${queueCount} position(s) waiting to sync`}
+        {queueCount === 0 ? "Offline queue clear" : `${queueCount} position(s) waiting to sync`}
       </Text>
 
       <Host>
@@ -79,6 +86,7 @@ export function RideMapChrome({
           testID="stops-sheet"
         >
           <StopListPanel
+            accessToken={accessToken}
             stops={stops}
             latestFix={position}
             onAddStop={onAddStop}
@@ -94,39 +102,26 @@ export function RideMapChrome({
 
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill },
-  brand: {
+  mapControls: {
     position: "absolute",
-    left: spacing[4],
-    flexDirection: "row",
-    alignItems: "center",
+    right: spacing[4],
     gap: spacing[2],
-    paddingHorizontal: spacing[3],
-    height: 40,
+    zIndex: 25,
+  },
+  mapControlButton: {
+    height: 44,
+    width: 44,
     borderRadius: radii.full,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-  },
-  brandText: {
-    color: colors.foreground,
-    fontSize: fontSizes.xs,
-    fontWeight: "700",
-    letterSpacing: 1.5,
-  },
-  stopsButton: {
-    position: "absolute",
-    right: spacing[4] + 64,
-    height: 40,
-    flexDirection: "row",
     alignItems: "center",
-    gap: spacing[2],
-    paddingHorizontal: spacing[3],
-    borderRadius: radii.full,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    justifyContent: "center",
   },
-  stopsButtonText: { color: colors.foreground, fontSize: fontSizes.sm },
+  stopModeActive: {
+    backgroundColor: colors.destructive,
+    borderColor: colors.destructive,
+  },
   statusStack: {
     position: "absolute",
     left: spacing[4],

@@ -42,64 +42,52 @@ describe("ActionButtons", () => {
   it("renders all action buttons", () => {
     render(
       <ActionButtons
-        tracking={false}
-        onToggleTracking={vi.fn()}
         onSos={vi.fn()}
         onPullover={vi.fn()}
         onDownloadOffline={vi.fn()}
       />,
     );
-    expect(screen.getByText("Start tracking")).toBeTruthy();
     expect(screen.getByText("Pull over")).toBeTruthy();
     expect(screen.getByText("SOS")).toBeTruthy();
     expect(screen.getByText("Download offline")).toBeTruthy();
   });
 
-  it("shows Stop tracking when tracking is active", () => {
+  it("calls onPullover when pull over button is pressed", () => {
+    const onPullover = vi.fn();
     render(
       <ActionButtons
-        tracking={true}
-        onToggleTracking={vi.fn()}
         onSos={vi.fn()}
-        onPullover={vi.fn()}
+        onPullover={onPullover}
         onDownloadOffline={vi.fn()}
       />,
     );
-    expect(screen.getByText("Stop tracking")).toBeTruthy();
+    fireEvent.click(screen.getByText("Pull over"));
+    expect(onPullover).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onToggleTracking when tracking button is pressed", () => {
-    const onToggleTracking = vi.fn();
-    render(
-      <ActionButtons
-        tracking={false}
-        onToggleTracking={onToggleTracking}
-        onSos={vi.fn()}
-        onPullover={vi.fn()}
-        onDownloadOffline={vi.fn()}
-      />,
-    );
-    fireEvent.click(screen.getByText("Start tracking"));
-    expect(onToggleTracking).toHaveBeenCalledTimes(1);
-  });
-
-  it("calls onSos when SOS countdown completes", async () => {
-    vi.useFakeTimers();
+  it("calls onSos when SOS button is pressed", () => {
     const onSos = vi.fn();
     render(
       <ActionButtons
-        tracking={false}
-        onToggleTracking={vi.fn()}
         onSos={onSos}
         onPullover={vi.fn()}
         onDownloadOffline={vi.fn()}
       />,
     );
     fireEvent.click(screen.getByText("SOS"));
-    expect(screen.getByText(/SOS in 5s/)).toBeTruthy();
-    expect(onSos).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(5000);
     expect(onSos).toHaveBeenCalledTimes(1);
-    vi.useRealTimers();
+  });
+
+  it("calls onDownloadOffline when download button is pressed", () => {
+    const onDownloadOffline = vi.fn();
+    render(
+      <ActionButtons
+        onSos={vi.fn()}
+        onPullover={vi.fn()}
+        onDownloadOffline={onDownloadOffline}
+      />,
+    );
+    fireEvent.click(screen.getByText("Download offline"));
+    expect(onDownloadOffline).toHaveBeenCalledTimes(1);
   });
 });
