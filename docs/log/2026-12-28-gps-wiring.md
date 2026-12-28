@@ -1,6 +1,6 @@
 # Wire device GPS into the mobile shell
 
-**Commit:** pending · **Date:** 2026-12-28 · **Feature:** live GPS on mobile (Phase 3 enabler)
+**Commit:** b6b7b1d · **Date:** 2026-12-28 · **Feature:** live GPS on mobile (Phase 3 enabler)
 
 ## What was completed
 

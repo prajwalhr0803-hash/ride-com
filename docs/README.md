@@ -31,7 +31,7 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
-| 2026-12-28 | [Wire device GPS into the mobile shell](log/2026-12-28-gps-wiring.md) | pending |
+| 2026-12-28 | [Wire device GPS into the mobile shell](log/2026-12-28-gps-wiring.md) | `b6b7b1d` |
 | 2026-12-28 | [Ride stops suggested by members](log/2026-12-28-stops.md) | `f73ab25` |
 | 2026-12-27 | [2 km separation alert with hysteresis](log/2026-12-27-separation-alert.md) | `eb38668` |
 | 2026-12-27 | [Pullover button endpoint with WebSocket broadcast](log/2026-12-27-pullover-button.md) | `db0da6a` |
