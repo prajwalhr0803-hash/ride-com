@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { OAuth2Client } from "google-auth-library";
-import { Injectable, UnauthorizedException } from "@nestjs/common";
+import { Injectable, Optional, UnauthorizedException } from "@nestjs/common";
 
 import { PrismaService } from "../prisma/prisma.service";
 import type { GoogleLoginOutput } from "../interfaces/auth-inputs";
@@ -21,13 +21,22 @@ export class AuthService {
 
   constructor(
     private readonly prisma: PrismaService,
+    @Optional()
     client?: OAuth2Client,
   ) {
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-    if (!clientId && !client) {
-      throw new Error("GOOGLE_CLIENT_ID is not configured");
+    if (client) {
+      this.client = client;
+      return;
     }
-    this.client = client ?? new OAuth2Client(clientId!);
+    const clientId = [
+      process.env.GOOGLE_CLIENT_ID,
+      process.env.GOOGLE_ANDROID_CLIENT_ID,
+      process.env.GOOGLE_IOS_CLIENT_ID,
+    ].find((value) => Boolean(value));
+    if (!clientId) {
+      throw new Error("No Google OAuth client ID is configured");
+    }
+    this.client = new OAuth2Client(clientId);
   }
 
   /**
@@ -35,11 +44,16 @@ export class AuthService {
    * The token hash is stored with an expiry so the client can be re-authenticated.
    */
   async loginGoogle(idToken: string): Promise<GoogleLoginOutput> {
+    const audiences = [
+      process.env.GOOGLE_CLIENT_ID,
+      process.env.GOOGLE_ANDROID_CLIENT_ID,
+      process.env.GOOGLE_IOS_CLIENT_ID,
+    ].filter((clientId): clientId is string => Boolean(clientId));
     let ticket;
     try {
       ticket = await this.client.verifyIdToken({
         idToken,
-        audience: process.env.GOOGLE_CLIENT_ID,
+        audience: audiences,
       });
     } catch {
       throw new UnauthorizedException("Invalid Google ID token");

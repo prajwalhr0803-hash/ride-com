@@ -40,14 +40,26 @@ function makeService(
 
 beforeEach(() => {
   process.env.GOOGLE_CLIENT_ID = "test-client-id";
+  delete process.env.GOOGLE_ANDROID_CLIENT_ID;
+  delete process.env.GOOGLE_IOS_CLIENT_ID;
   jest.clearAllMocks();
 });
 
 afterEach(() => {
   delete process.env.GOOGLE_CLIENT_ID;
+  delete process.env.GOOGLE_ANDROID_CLIENT_ID;
+  delete process.env.GOOGLE_IOS_CLIENT_ID;
 });
 
 describe("AuthService.loginGoogle", () => {
+  it("can start with only the Android client configured", () => {
+    delete process.env.GOOGLE_CLIENT_ID;
+    process.env.GOOGLE_ANDROID_CLIENT_ID = "android-client-id";
+
+    expect(() => new AuthService(makePrisma() as unknown as PrismaService))
+      .not.toThrow();
+  });
+
   it("verifies the ID token, finds the existing user and issues a session token", async () => {
     const prisma = makePrisma();
     const client = makeClient();
@@ -65,7 +77,7 @@ describe("AuthService.loginGoogle", () => {
 
     expect(client.verifyIdToken).toHaveBeenCalledWith({
       idToken: "id-token-1",
-      audience: "test-client-id",
+      audience: ["test-client-id"],
     });
     expect(prisma.user.findUnique).toHaveBeenCalledWith({
       where: { googleSub: "g1" },
@@ -79,6 +91,27 @@ describe("AuthService.loginGoogle", () => {
         tokenHash: expect.any(String),
         expiresAt: expect.any(Date),
       },
+    });
+  });
+
+  it("accepts tokens issued to configured native client IDs", async () => {
+    process.env.GOOGLE_ANDROID_CLIENT_ID = "android-client-id";
+    process.env.GOOGLE_IOS_CLIENT_ID = "ios-client-id";
+    const client = makeClient();
+    const prisma = makePrisma();
+    const service = makeService(prisma, client);
+    prisma.user.findUnique.mockResolvedValue({
+      id: "u1",
+      googleSub: "g1",
+      name: "Rider One",
+    });
+    client.verifyIdToken.mockResolvedValue(ticket({ sub: "g1" }));
+
+    await service.loginGoogle("native-id-token");
+
+    expect(client.verifyIdToken).toHaveBeenCalledWith({
+      idToken: "native-id-token",
+      audience: ["test-client-id", "android-client-id", "ios-client-id"],
     });
   });
 

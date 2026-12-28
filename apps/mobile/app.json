@@ -2,7 +2,10 @@
   "expo": {
     "name": "RideCom",
     "slug": "ride-com",
-    "scheme": "ridecom",
+    "scheme": [
+      "ridecom",
+      "com.ridecom.app"
+    ],
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",

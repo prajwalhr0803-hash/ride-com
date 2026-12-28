@@ -10,5 +10,6 @@ describe("AuthModule", () => {
       AuthController,
     );
     expect(Reflect.getMetadata("providers", AuthModule)).toContain(AuthService);
+    expect(Reflect.getMetadata("exports", AuthModule)).toContain(AuthService);
   });
 });

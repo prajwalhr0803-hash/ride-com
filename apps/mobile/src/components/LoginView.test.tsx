@@ -40,6 +40,7 @@ describe("LoginView", () => {
       .closest("button") as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(screen.getByText(/not configured/)).toBeTruthy();
+    expect(screen.getByText(/mobile \.env file/)).toBeTruthy();
   });
 
   it("shows busy state and errors", () => {

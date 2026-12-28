@@ -16,7 +16,6 @@ import { expoLocationProvider } from "./src/location/expoLocationProvider";
 import { useGoogleIdToken } from "./src/auth/useGoogleIdToken";
 const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN ?? "";
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
-const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? "";
 /** Fallback area (Bengaluru) until the first GPS fix exists. */
 const FALLBACK_POINT = { lat: 12.9716, lng: 77.5946 };
 /** RideCom shell: login → ride setup → map, GPS tracking, sync, pullover. Session is in-memory only (shortcut, persist later). */
@@ -69,7 +68,7 @@ export default function App() {
       setBusy(false);
     }
   };
-  const google = useGoogleIdToken(GOOGLE_CLIENT_ID, (idToken) => {
+  const google = useGoogleIdToken((idToken) => {
     void handleLogin(idToken);
   });
   const runRideAction = async (

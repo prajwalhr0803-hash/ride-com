@@ -40,10 +40,7 @@ vi.mock("./src/api/apiClient", () => ({
 }));
 
 vi.mock("./src/auth/useGoogleIdToken", () => ({
-  useGoogleIdToken: (
-    _clientId: string,
-    onIdToken: (idToken: string) => void,
-  ) => ({
+  useGoogleIdToken: (onIdToken: (idToken: string) => void) => ({
     ready: true,
     promptAsync: async () => onIdToken("google-id-token"),
   }),
