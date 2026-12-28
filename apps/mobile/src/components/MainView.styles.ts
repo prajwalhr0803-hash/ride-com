@@ -21,6 +21,7 @@ export const mainViewStyles = StyleSheet.create({
   },
   guidance: {
     position: "absolute",
+    top: spacing[2],
     left: spacing[4],
     right: spacing[4],
   },

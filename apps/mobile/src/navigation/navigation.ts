@@ -1,4 +1,4 @@
-import type { NavigationState, Route } from "./types";
+import type { NavigationState, Route, RouteChoices } from "./types";
 
 export type Coordinate = [longitude: number, latitude: number];
 export type CameraState = "following" | "overview" | "idle";
@@ -7,7 +7,7 @@ export type CameraStateCallback = (state: CameraState) => void;
 
 /** App-owned navigation boundary around the native Mapbox navigation SDK. */
 export interface NavigationDriver {
-  requestRoute(origin: Coordinate, destination: Coordinate): Promise<Route>;
+  requestRoutes(origin: Coordinate, destination: Coordinate): Promise<RouteChoices>;
   startNavigation(route: Route): Promise<void>;
   stopNavigation(): void;
   previewRoute(route: Route | null): void;
@@ -21,6 +21,7 @@ export interface NavigationDriver {
 export class NavigationService {
   private driver: NavigationDriver | null;
   private route: Route | null = null;
+  private routes: Route[] = [];
   private navigating = false;
   private callbacks: RouteProgressCallback[] = [];
   private unsubscribeDriver: (() => void) | null = null;
@@ -45,19 +46,41 @@ export class NavigationService {
     return this.route;
   }
 
+  getSuggestedRoute(): Route | null {
+    return this.routes.slice(1).reduce<Route | null>(
+      (fastest, candidate) =>
+        !fastest || candidate.durationSeconds < fastest.durationSeconds
+          ? candidate
+          : fastest,
+      null,
+    );
+  }
+
+  selectRoute(routeId: string): Route {
+    if (this.navigating) {
+      throw new Error("Choose a route before starting navigation.");
+    }
+    const selected = this.routes.find((route) => route.id === routeId);
+    if (!selected) throw new Error("That route option is no longer available.");
+    this.route = selected;
+    this.driver?.previewRoute(selected);
+    this.state = routeOverview(selected);
+    this.notifyProgress();
+    return selected;
+  }
+
   async planRoute(origin: Coordinate, destination: Coordinate): Promise<Route> {
     if (!this.driver) throw new Error("Mapbox navigation is unavailable.");
-    const nextRoute = await this.driver.requestRoute(origin, destination);
-    const previousRoute = this.route;
-    this.route = nextRoute;
-    this.driver.previewRoute(nextRoute);
+    const choices = await this.driver.requestRoutes(origin, destination);
+    const previousRoutes = this.routes;
+    this.routes = [choices.primary, ...choices.alternatives];
+    this.route = choices.primary;
+    this.driver.previewRoute(choices.primary);
     this.setCameraState("overview");
-    if (previousRoute && previousRoute !== nextRoute) {
-      this.driver.releaseRoute(previousRoute);
-    }
-    this.state = routeOverview(nextRoute);
+    previousRoutes.forEach((previous) => this.driver?.releaseRoute(previous));
+    this.state = routeOverview(choices.primary);
     this.notifyProgress();
-    return nextRoute;
+    return choices.primary;
   }
 
   async startNavigation(): Promise<void> {
@@ -95,7 +118,8 @@ export class NavigationService {
     this.driver.stopNavigation();
     this.driver.previewRoute(null);
     this.setCameraState("overview");
-    if (this.route) this.driver.releaseRoute(this.route);
+    this.routes.forEach((route) => this.driver?.releaseRoute(route));
+    this.routes = [];
     this.route = null;
     this.navigating = false;
     this.state = idleState();

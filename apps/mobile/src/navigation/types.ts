@@ -18,6 +18,8 @@ export type TurnDirection =
 export interface TurnInstruction {
   /** Type of maneuver. */
   type: TurnDirection;
+  /** Mapbox maneuver kind, when provided by the routing engine. */
+  maneuverType?: string;
   /** Human-readable instruction, e.g. "Turn left onto Main St". */
   instruction: string;
   /** Distance to the turn in metres. */
@@ -58,6 +60,12 @@ export interface Route {
   durationSeconds: number;
   /** Route legs. */
   legs: RouteLeg[];
+}
+
+/** Primary route and any alternatives returned by the routing engine. */
+export interface RouteChoices {
+  primary: Route;
+  alternatives: Route[];
 }
 
 /** Current navigation state. */

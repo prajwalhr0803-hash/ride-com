@@ -31,6 +31,7 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-28 | [Live navigation guidance and route alternatives](log/2026-12-28-live-navigation-guidance-and-alternatives.md) | this commit |
 | 2026-12-28 | [Live navigation camera controls](log/2026-12-28-live-navigation-camera-controls.md) | this commit |
 | 2026-12-28 | [Readable colored map style](log/2026-12-28-readable-map-style.md) | this commit |
 | 2026-12-28 | [Mapbox viewport and status bar layout](log/2026-12-28-mapbox-viewport-status-bar.md) | this commit |

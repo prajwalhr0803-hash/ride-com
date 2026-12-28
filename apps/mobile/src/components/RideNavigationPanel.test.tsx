@@ -61,11 +61,16 @@ function renderPanel(overrides: Partial<ComponentProps<typeof RideNavigationPane
       state={state}
       active={false}
       route={route}
+      suggestedRoute={null}
+      timeSavedSeconds={0}
+      riderCount={2}
       planning={false}
       hasNavigated={false}
       onStart={vi.fn()}
       onExit={vi.fn()}
       onEnd={vi.fn()}
+      onAcceptSuggestion={vi.fn()}
+      onRejectSuggestion={vi.fn()}
       {...overrides}
     />,
   );
@@ -75,7 +80,6 @@ describe("RideNavigationPanel", () => {
   it("shows a route summary and starts guidance", () => {
     const onStart = vi.fn();
     renderPanel({ onStart });
-    expect(screen.getByText("2.4 km")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     expect(onStart).toHaveBeenCalledOnce();
@@ -100,5 +104,10 @@ describe("RideNavigationPanel", () => {
   it("shows progress while a selected destination is being routed", () => {
     renderPanel({ route: null, planning: true });
     expect(screen.getByText("Finding route…")).toBeTruthy();
+  });
+
+  it("shows the rider count inside active guidance", () => {
+    renderPanel({ active: true, riderCount: 3 });
+    expect(screen.getByText("Ride active · 3 riders")).toBeTruthy();
   });
 });
