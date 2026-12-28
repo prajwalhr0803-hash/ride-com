@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, ConflictException, NotFoundException } from "@nestjs/common";
+import { PrismaClientKnownRequestError } from "@prisma/client/runtime/library";
 
 import type { CreateRideInput, JoinRideInput } from "../interfaces/ride-inputs";
 import { PrismaService } from "../prisma/prisma.service";
@@ -11,13 +12,25 @@ export class RidesService {
   /** Create a ride and enrol its creator as lead, in one transaction. */
   async createRide(input: CreateRideInput) {
     return this.prisma.$transaction(async (tx) => {
-      const ride = await tx.ride.create({
-        data: { creatorId: input.creatorId, joinCode: input.joinCode },
-      });
-      await tx.rideMember.create({
-        data: { rideId: ride.id, userId: input.creatorId, role: "lead" },
-      });
-      return ride;
+      try {
+        const ride = await tx.ride.create({
+          data: { creatorId: input.creatorId, joinCode: input.joinCode },
+        });
+        await tx.rideMember.create({
+          data: { rideId: ride.id, userId: input.creatorId, role: "lead" },
+        });
+        return ride;
+      } catch (error) {
+        if (
+          error instanceof PrismaClientKnownRequestError &&
+          error.code === "P2002" &&
+          Array.isArray(error.meta?.target) &&
+          error.meta.target.includes("joinCode")
+        ) {
+          throw new ConflictException("Invite code already taken.");
+        }
+        throw error;
+      }
     });
   }
 

@@ -1,4 +1,5 @@
-import { NotFoundException } from "@nestjs/common";
+import { ConflictException, NotFoundException } from "@nestjs/common";
+import { PrismaClientKnownRequestError } from "@prisma/client/runtime/library";
 
 import type { PrismaService } from "../prisma/prisma.service";
 import { RidesService } from "./rides.service";
@@ -31,6 +32,21 @@ describe("RidesService", () => {
     expect(prisma.rideMember.create).toHaveBeenCalledWith({
       data: { rideId: "ride-1", userId: "user-1", role: "lead" },
     });
+  });
+
+  it("createRide rejects a duplicate join code with ConflictException", async () => {
+    const prisma = fakePrisma();
+    const error = new PrismaClientKnownRequestError("Unique constraint", {
+      code: "P2002",
+      clientVersion: "6.0.0",
+      meta: { target: ["joinCode"] },
+    });
+    prisma.ride.create.mockRejectedValue(error);
+    const service = new RidesService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.createRide({ creatorId: "user-1", joinCode: "ABC123" }),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it("joinRide adds a member to an existing ride", async () => {

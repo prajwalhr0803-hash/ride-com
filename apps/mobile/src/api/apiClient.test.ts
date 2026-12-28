@@ -133,4 +133,17 @@ describe("ApiClient", () => {
 
     await expect(client.loginGoogle("bad")).rejects.toThrow("401");
   });
+
+  it("passes through the server error message on conflict", async () => {
+    const fetchFn = mockFetch(
+      { message: "Invite code already taken." },
+      false,
+      409,
+    );
+    const client = new ApiClient("http://api.test", fetchFn);
+
+    await expect(
+      client.createRide("tok", "ABC123"),
+    ).rejects.toThrow("Invite code already taken.");
+  });
 });
