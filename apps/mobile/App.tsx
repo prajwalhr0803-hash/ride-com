@@ -6,6 +6,7 @@ import { ApiClient, type Session } from "./src/api/apiClient";
 import { LoginView } from "./src/components/LoginView";
 import { RideMap } from "./src/components/RideMap";
 import { RideSetupView } from "./src/components/RideSetupView";
+import { SosButton } from "./src/components/SosButton";
 import type { QueuedPoint } from "./src/interfaces/offline";
 import { downloadCorridorPack } from "./src/maps/offlinePacks";
 import { corridorBounds } from "./src/utils/offlineCorridor";
@@ -77,41 +78,40 @@ export default function App() {
     void handleLogin(idToken);
   });
 
-  const handleCreateRide = async (joinCode: string) => {
+  const runRideAction = async (
+    action: (token: string) => Promise<string>,
+    failMessage: string,
+  ) => {
     if (!session) return;
     setBusy(true);
     setError("");
     try {
-      const ride = await apiRef.current.createRide(session.accessToken, joinCode);
-      setRideId(ride.id);
+      setRideId(await action(session.accessToken));
     } catch {
-      setError("Could not create ride — is the API server running?");
+      setError(failMessage);
     } finally {
       setBusy(false);
     }
   };
 
-  const handleJoinRide = async (joinRideId: string) => {
-    if (!session) return;
-    setBusy(true);
-    setError("");
-    try {
-      await apiRef.current.joinRide(session.accessToken, joinRideId);
-      setRideId(joinRideId);
-    } catch {
-      setError("Could not join that ride — check the ride ID.");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const handleCreateRide = (joinCode: string) =>
+    runRideAction(
+      async (token) => (await apiRef.current.createRide(token, joinCode)).id,
+      "Could not create ride — is the API server running?",
+    );
+
+  const handleJoinRide = (joinRideId: string) =>
+    runRideAction(
+      async (token) => {
+        await apiRef.current.joinRide(token, joinRideId);
+        return joinRideId;
+      },
+      "Could not join that ride — check the ride ID.",
+    );
 
   const handleToggleTracking = async () => {
     const tracker = getTracker();
-    if (tracking) {
-      tracker.stop();
-      setTracking(false);
-      return;
-    }
+    if (tracking) { tracker.stop(); setTracking(false); return; }
     const { status } = await tracker.start();
     setTracking(status === "granted");
     setQueueCount(tracker.queuedCount());
@@ -126,11 +126,7 @@ export default function App() {
       return;
     }
     try {
-      const { stored } = await apiRef.current.syncPoints(
-        session.accessToken,
-        rideId,
-        points,
-      );
+      const { stored } = await apiRef.current.syncPoints(session.accessToken, rideId, points);
       store.takeBatch(points.length);
       setQueueCount(store.count());
       setActionStatus(`Synced ${stored} position(s) to the server.`);
@@ -139,36 +135,46 @@ export default function App() {
     }
   };
 
-  const handlePullover = async () => {
+  const sendRideEvent = async (
+    send: (token: string, ride: string, fix: QueuedPoint) => Promise<unknown>, okMessage: string, failMessage: string,
+  ) => {
     if (!session || !rideId) return;
     if (!latestPoint) {
       setActionStatus("Start tracking to get a GPS fix first.");
       return;
     }
     try {
-      await apiRef.current.triggerPullover(session.accessToken, rideId, {
-        lat: latestPoint.lat,
-        lng: latestPoint.lng,
-        speedMs: latestPoint.speedMs,
-        headingDeg: latestPoint.headingDeg,
-        accuracyM: latestPoint.accuracyM,
-      });
-      setActionStatus("Pullover sent to your ride group.");
+      await send(session.accessToken, rideId, latestPoint);
+      setActionStatus(okMessage);
     } catch {
-      setActionStatus("Pullover failed — check connection and retry.");
+      setActionStatus(failMessage);
     }
   };
+
+  const toFix = (fix: QueuedPoint) => ({
+    lat: fix.lat, lng: fix.lng, speedMs: fix.speedMs,
+    headingDeg: fix.headingDeg, accuracyM: fix.accuracyM,
+  });
+
+  const handlePullover = () =>
+    sendRideEvent(
+      (token, ride, fix) => apiRef.current.triggerPullover(token, ride, toFix(fix)),
+      "Pullover sent to your ride group.",
+      "Pullover failed — check connection and retry.",
+    );
+
+  const handleSos = () =>
+    sendRideEvent(
+      (token, ride, fix) => apiRef.current.triggerSos(token, ride, toFix(fix)),
+      "SOS sent to your ride group.",
+      "SOS failed — check connection and retry.",
+    );
 
   const handleDownloadOffline = async () => {
     const anchor = latestPoint ?? FALLBACK_POINT;
     try {
       setPackStatus("Downloading offline area…");
-      await downloadCorridorPack(
-        "ride-corridor",
-        corridorBounds([anchor]),
-        MAPBOX_ACCESS_TOKEN,
-        (percentage) => setPackStatus(`Downloading offline area… ${percentage}%`),
-      );
+      await downloadCorridorPack("ride-corridor", corridorBounds([anchor]), MAPBOX_ACCESS_TOKEN, (p) => setPackStatus(`Downloading offline area… ${p}%`));
       setPackStatus("Offline area ready — map works without network in this area.");
     } catch {
       setPackStatus("Offline download unavailable (token or network).");
@@ -205,9 +211,7 @@ export default function App() {
       <Text style={styles.title}>RideCom</Text>
       <RideMap accessToken={MAPBOX_ACCESS_TOKEN} position={latestPoint} />
       <TouchableOpacity style={styles.button} onPress={handleToggleTracking}>
-        <Text style={styles.buttonText}>
-          {tracking ? "Stop tracking" : "Start tracking"}
-        </Text>
+        <Text style={styles.buttonText}>{tracking ? "Stop tracking" : "Start tracking"}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.button} onPress={handleSync}>
         <Text style={styles.buttonText}>Sync queued positions</Text>
@@ -215,20 +219,17 @@ export default function App() {
       <TouchableOpacity style={styles.pulloverButton} onPress={handlePullover}>
         <Text style={styles.buttonText}>Pull over</Text>
       </TouchableOpacity>
+      <SosButton onSos={() => void handleSos()} />
       <TouchableOpacity style={styles.button} onPress={handleDownloadOffline}>
         <Text style={styles.buttonText}>Download offline area</Text>
       </TouchableOpacity>
       {!!packStatus && <Text style={styles.status}>{packStatus}</Text>}
       {!!actionStatus && <Text style={styles.status}>{actionStatus}</Text>}
       {latestPoint && (
-        <Text style={styles.status}>
-          {`Latest fix: ${latestPoint.lat.toFixed(5)}, ${latestPoint.lng.toFixed(5)} (±${Math.round(latestPoint.accuracyM)} m)`}
-        </Text>
+        <Text style={styles.status}>{`Latest fix: ${latestPoint.lat.toFixed(5)}, ${latestPoint.lng.toFixed(5)} (±${Math.round(latestPoint.accuracyM)} m)`}</Text>
       )}
       <Text style={styles.status}>
-        {queueCount === 0
-          ? "No queued positions. Fixes recorded offline will sync on reconnect."
-          : `${queueCount} position(s) queued for sync.`}
+        {queueCount === 0 ? "No queued positions. Fixes recorded offline will sync on reconnect." : `${queueCount} position(s) queued for sync.`}
       </Text>
     </View>
   );

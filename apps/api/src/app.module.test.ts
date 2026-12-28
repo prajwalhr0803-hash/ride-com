@@ -11,6 +11,7 @@ import { LiveTrackingModule } from "./live-tracking/live-tracking.module";
 import { PulloverModule } from "./pullover/pullover.module";
 import { SeparationModule } from "./separation/separation.module";
 import { StopsModule } from "./stops/stops.module";
+import { SosModule } from "./sos/sos.module";
 
 describe("AppModule", () => {
   it("imports Prisma, Health, Rides, Shares, Auth, Sync, LiveTracking, Separation, Pullover and Stops modules", () => {
@@ -25,5 +26,6 @@ describe("AppModule", () => {
     expect(imports).toContain(SeparationModule);
     expect(imports).toContain(PulloverModule);
     expect(imports).toContain(StopsModule);
+    expect(imports).toContain(SosModule);
   });
 });
