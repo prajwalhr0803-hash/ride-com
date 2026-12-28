@@ -1,6 +1,6 @@
 # Map search, live tracking, and startup recovery
 
-**Commit:** pending · **Date:** 2026-12-28 · **Feature:** mobile ride flow
+**Commit:** `1531ee8` · **Date:** 2026-12-28 · **Feature:** mobile ride flow
 
 ## What was completed
 
