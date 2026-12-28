@@ -7,5 +7,6 @@ import { LiveTrackingGateway } from "./live-tracking.gateway";
 @Module({
   imports: [AuthModule],
   providers: [LiveTrackingGateway],
+  exports: [LiveTrackingGateway],
 })
 export class LiveTrackingModule {}

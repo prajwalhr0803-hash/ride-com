@@ -10,9 +10,10 @@ import { SyncModule } from "./sync/sync.module";
 import { LiveTrackingModule } from "./live-tracking/live-tracking.module";
 import { PulloverModule } from "./pullover/pullover.module";
 import { SeparationModule } from "./separation/separation.module";
+import { StopsModule } from "./stops/stops.module";
 
 describe("AppModule", () => {
-  it("imports Prisma, Health, Rides, Shares, Auth, Sync, LiveTracking, Separation and Pullover modules", () => {
+  it("imports Prisma, Health, Rides, Shares, Auth, Sync, LiveTracking, Separation, Pullover and Stops modules", () => {
     const imports = Reflect.getMetadata("imports", AppModule) as unknown[];
     expect(imports).toContain(PrismaModule);
     expect(imports).toContain(HealthModule);
@@ -23,5 +24,6 @@ describe("AppModule", () => {
     expect(imports).toContain(LiveTrackingModule);
     expect(imports).toContain(SeparationModule);
     expect(imports).toContain(PulloverModule);
+    expect(imports).toContain(StopsModule);
   });
 });

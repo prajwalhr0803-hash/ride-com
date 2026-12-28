@@ -31,6 +31,7 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-28 | [Ride stops suggested by members](log/2026-12-28-stops.md) | `f73ab25` |
 | 2026-12-27 | [2 km separation alert with hysteresis](log/2026-12-27-separation-alert.md) | `eb38668` |
 | 2026-12-27 | [Pullover button endpoint with WebSocket broadcast](log/2026-12-27-pullover-button.md) | `db0da6a` |
 | 2026-12-27 | [Auth guard on ride and share endpoints](log/2026-12-27-auth-guard-endpoints.md) | `95b4fd9` |

@@ -9,8 +9,9 @@ import { SyncModule } from "./sync/sync.module";
 import { LiveTrackingModule } from "./live-tracking/live-tracking.module";
 import { PulloverModule } from "./pullover/pullover.module";
 import { SeparationModule } from "./separation/separation.module";
+import { StopsModule } from "./stops/stops.module";
 
-/** Root module wiring Prisma, health, rides, shares, auth, sync, live tracking, separation and pullover. */
+/** Root module wiring Prisma, health, rides, shares, auth, sync, live tracking, separation, pullover and stops. */
 @Module({
   imports: [
     PrismaModule,
@@ -22,6 +23,7 @@ import { SeparationModule } from "./separation/separation.module";
     LiveTrackingModule,
     SeparationModule,
     PulloverModule,
+    StopsModule,
   ],
 })
 export class AppModule {}
