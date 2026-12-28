@@ -59,7 +59,7 @@ describe("StopsView", () => {
   it("shows empty state when there are no stops", () => {
     render(<StopsView stops={[]} latestFix={{ lat: 1, lng: 2 }} onAddStop={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByText("Stops (0)")).toBeTruthy();
-    expect(screen.getByText("No stops yet. Add one below.")).toBeTruthy();
+    expect(screen.getByText("No stops yet. Start tracking, then add one below.")).toBeTruthy();
   });
 
   it("calls onAddStop with latest fix coords and entered type", () => {

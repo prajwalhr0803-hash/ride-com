@@ -44,7 +44,10 @@ export function SosButton({ onSos }: SosButtonProps) {
 
   return (
     <TouchableOpacity
-      style={styles.button}
+      style={[
+        styles.button,
+        counting && styles.buttonCountdown,
+      ]}
       onPress={() => {
         if (counting) {
           clearTimers();
@@ -62,6 +65,7 @@ export function SosButton({ onSos }: SosButtonProps) {
 }
 
 const styles = StyleSheet.create({
-  button: { backgroundColor: "#dc2626", borderRadius: 10, paddingVertical: 12, alignItems: "center" },
+  button: { backgroundColor: "#dc2626", borderRadius: 10, paddingVertical: 12, alignItems: "center", minHeight: 44 },
+  buttonCountdown: { backgroundColor: "#b91c1c" },
   buttonText: { color: "#ffffff", fontSize: 16, fontWeight: "600" },
 });

@@ -31,6 +31,7 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-28 | [Mobile UI polish](log/2026-12-28-mobile-ui-polish.md) | this commit |
 | 2026-12-28 | [Mobile stops UI (list + add)](log/2026-12-28-mobile-stops.md) | `0408f59` |
 | 2026-12-28 | [SOS endpoint and mobile SOS button](log/2026-12-28-sos.md) | `5d0292c` |
 | 2026-12-28 | [Mobile login, ride setup, sync and pullover](log/2026-12-28-mobile-login-ride.md) | `df301e9` |

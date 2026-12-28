@@ -22,7 +22,7 @@ export function LoginView({
       <Text style={styles.title}>RideCom</Text>
       <Text style={styles.hint}>Sign in with Google to join a ride.</Text>
       <TouchableOpacity
-        style={styles.button}
+        style={[styles.button, (busy || !googleReady) && styles.buttonDisabled]}
         disabled={busy || !googleReady}
         onPress={onGoogleLogin}
       >
@@ -32,7 +32,7 @@ export function LoginView({
       </TouchableOpacity>
       {!googleReady && (
         <Text style={styles.error}>
-          Google sign-in is not configured (EXPO_PUBLIC_GOOGLE_CLIENT_ID).
+          Sign-in is not configured yet. Check the API settings and try again.
         </Text>
       )}
       {!!error && <Text style={styles.error}>{error}</Text>}
@@ -50,6 +50,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: "center",
+    minHeight: 44,
+    opacity: 1,
+  },
+  buttonDisabled: {
+    opacity: 0.5,
   },
   buttonText: { color: "#ffffff", fontSize: 16, fontWeight: "600" },
 });
