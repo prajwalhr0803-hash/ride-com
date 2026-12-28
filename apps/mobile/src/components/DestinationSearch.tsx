@@ -26,16 +26,25 @@ export function DestinationSearch({
   return (
     <View style={[styles.root, { top: spacing[2] }]}>
       <View style={styles.searchContainer}>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search destination…"
-          value={query}
-          onChangeText={onQueryChange}
-          placeholderTextColor={colors.mutedForeground}
-          autoCorrect={false}
-          autoCapitalize="words"
-          returnKeyType="done"
-        />
+        <View style={styles.searchWrapper}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search destination…"
+            value={query}
+            onChangeText={onQueryChange}
+            placeholderTextColor={colors.mutedForeground}
+            autoCorrect={false}
+            autoCapitalize="words"
+            returnKeyType="done"
+          />
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Pin location"
+            style={styles.pinInside}
+          >
+            <Icon name="MapPin" size={20} color={colors.primary} />
+          </TouchableOpacity>
+        </View>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Clear search"
@@ -98,7 +107,8 @@ const styles = StyleSheet.create({
     right: spacing[8] + spacing[8],
     zIndex: 30,
   },
-  searchContainer: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
+  searchContainer: { position: "relative", flexDirection: "row", alignItems: "center", gap: spacing[2] },
+  searchWrapper: { position: "relative", flex: 1 },
   searchInput: {
     flex: 1,
     backgroundColor: colors.input,
@@ -108,8 +118,17 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     fontSize: fontSizes.base,
     paddingHorizontal: spacing[4],
+    paddingRight: spacing[8],
     paddingVertical: spacing[3],
     height: 56,
+  },
+  pinInside: {
+    position: "absolute",
+    right: spacing[3],
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   closeSearch: {
     width: 44,

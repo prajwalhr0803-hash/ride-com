@@ -153,8 +153,8 @@ export const rideMapStyles = StyleSheet.create({
   recenterButton: {
     position: "absolute",
     right: spacing[4],
-    width: 52,
-    height: 52,
+    width: 44,
+    height: 44,
     borderRadius: radii.full,
     alignItems: "center",
     justifyContent: "center",

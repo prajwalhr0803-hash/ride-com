@@ -237,7 +237,7 @@ export function RideMap({
           onPress={recenter}
           style={[rideMapStyles.recenterButton, { top: spacing[2] + 104 }]}
         >
-          <Icon name="Crosshair" size={22} color={colors.foreground} />
+          <Icon name="Crosshair" size={20} color={colors.foreground} />
         </Pressable>
       )}
     </View>

@@ -10,8 +10,8 @@ describe("rideMapStyles", () => {
   it("keeps the recenter control sized as a separate map action", () => {
     expect(rideMapStyles.recenterButton).toMatchObject({
       position: "absolute",
-      width: 52,
-      height: 52,
+      width: 44,
+      height: 44,
     });
   });
 });

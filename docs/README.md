@@ -31,6 +31,7 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-28 | [Mobile map-shell polish — bezel buttons, icon download, same-size icons, pin in search](log/2026-12-28-mobile-map-shell-polish.md) | this commit |
 | 2026-12-28 | [Live navigation guidance and route alternatives](log/2026-12-28-live-navigation-guidance-and-alternatives.md) | this commit |
 | 2026-12-28 | [Live navigation camera controls](log/2026-12-28-live-navigation-camera-controls.md) | this commit |
 | 2026-12-28 | [Readable colored map style](log/2026-12-28-readable-map-style.md) | this commit |

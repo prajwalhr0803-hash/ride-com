@@ -1,11 +1,9 @@
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 beforeEach(() => vi.stubEnv("EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN", "pk.test"));
 const { shouldFailPullover } = vi.hoisted(() => ({ shouldFailPullover: { value: false } }));
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); shouldFailPullover.value = false; });
-
 const queued: unknown[] = [];
 const gpsFix = {
   coords: {
@@ -17,7 +15,6 @@ const gpsFix = {
   },
   timestamp: 1000,
 };
-
 vi.mock("expo-sqlite", () => ({
   openDatabaseSync: vi.fn(() => ({
     execSync: vi.fn(), closeSync: vi.fn(), getAllSync: vi.fn(() => []), runSync: vi.fn(),
@@ -86,7 +83,6 @@ vi.mock("./src/location/expoLocationProvider", () => ({
     }),
   },
 }));
-
 vi.mock("react-native", () => ({
   ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
@@ -122,10 +118,18 @@ vi.mock("react-native", () => ({
   TouchableOpacity: ({
     children,
     onPress,
+    accessibilityLabel,
+    accessibilityRole,
   }: {
     children?: ReactNode;
     onPress?: () => void;
-  }) => <button onClick={() => void onPress?.()}>{children}</button>,
+    accessibilityLabel?: string;
+    accessibilityRole?: string;
+  }) => (
+    <button aria-label={accessibilityLabel} role={accessibilityRole} onClick={() => void onPress?.()}>
+      {children}
+    </button>
+  ),
   StyleSheet: {
     create: (styles: unknown) => styles,
     absoluteFill: {},
@@ -238,7 +242,7 @@ describe("App", () => {
 
   it("offline button reports unavailable without a token instead of crashing", async () => {
     await renderToRideShell();
-    fireEvent.click(screen.getByText("Download offline"));
+    fireEvent.click(screen.getByRole("button", { name: "Download offline" }));
     expect(
       await screen.findByText(/Offline download unavailable/),
     ).toBeTruthy();

@@ -24,16 +24,32 @@ vi.mock("react-native", () => ({
   TouchableOpacity: ({
     children,
     onPress,
+    accessibilityLabel,
+    accessibilityRole,
   }: {
     children?: ReactNode;
     onPress?: () => void;
-  }) => <button onClick={() => void onPress?.()}>{children}</button>,
+    accessibilityLabel?: string;
+    accessibilityRole?: string;
+  }) => (
+    <button
+      aria-label={accessibilityLabel}
+      role={accessibilityRole}
+      onClick={() => void onPress?.()}
+    >
+      {children}
+    </button>
+  ),
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   StyleSheet: { create: (styles: unknown) => styles },
 }));
 
 vi.mock("./Icon", () => ({
   Icon: ({ name }: { name: string }) => <span aria-hidden="true">{name}</span>,
+}));
+
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
 import { ActionButtons } from "./ActionButtons";
@@ -49,7 +65,7 @@ describe("ActionButtons", () => {
     );
     expect(screen.getByText("Pull over")).toBeTruthy();
     expect(screen.getByText("SOS")).toBeTruthy();
-    expect(screen.getByText("Download offline")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download offline" })).toBeTruthy();
   });
 
   it("calls onPullover when pull over button is pressed", () => {
@@ -87,7 +103,7 @@ describe("ActionButtons", () => {
         onDownloadOffline={onDownloadOffline}
       />,
     );
-    fireEvent.click(screen.getByText("Download offline"));
+    fireEvent.click(screen.getByRole("button", { name: "Download offline" }));
     expect(onDownloadOffline).toHaveBeenCalledTimes(1);
   });
 });

@@ -57,11 +57,9 @@ export async function toggleRideTracking(options: {
     const { status } = await tracker.start();
     trackingRef.current = status === "granted";
     setTracking(trackingRef.current);
-    setStatus(
-      trackingRef.current
-        ? "Location tracking started."
-        : "Location access denied — allow permission and try again.",
-    );
+    if (!trackingRef.current) {
+      setStatus("Location access denied — allow permission and try again.");
+    }
   } catch {
     trackingRef.current = false;
     setTracking(false);
