@@ -195,7 +195,7 @@ async function renderToRideShell() {
     await screen.findByPlaceholderText("e.g. HIGHLAND-24"),
     { target: { value: "ABC123" } },
   );
-  fireEvent.click(screen.getByText("Create ride"));
+  fireEvent.click(screen.getByText("Create a ride"));
   expect(await screen.findByText("Start tracking")).toBeTruthy();
 }
 

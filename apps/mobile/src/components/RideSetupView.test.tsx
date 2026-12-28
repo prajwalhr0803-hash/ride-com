@@ -55,7 +55,7 @@ describe("RideSetupView", () => {
     fireEvent.change(screen.getByPlaceholderText("e.g. HIGHLAND-24"), {
       target: { value: "north-ride" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Create ride" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create a ride" }));
     expect(onCreateRide).toHaveBeenCalledWith("north-ride");
   });
 
@@ -68,7 +68,7 @@ describe("RideSetupView", () => {
     fireEvent.change(screen.getByPlaceholderText("e.g. HIGHLAND-24"), {
       target: { value: " crew-42 " },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Join ride" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join" }));
     expect(onJoinRide).toHaveBeenCalledWith("crew-42");
   });
 
@@ -76,7 +76,7 @@ describe("RideSetupView", () => {
     const { rerender } = render(
       <RideSetupView userName="Asha" onCreateRide={vi.fn()} onJoinRide={vi.fn()} />,
     );
-    expect(screen.getByRole("button", { name: "Create ride" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Create a ride" }).hasAttribute("disabled")).toBe(true);
 
     rerender(
       <RideSetupView userName="Asha" onCreateRide={vi.fn()} onJoinRide={vi.fn()} busy />,

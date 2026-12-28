@@ -1,5 +1,6 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Icon } from "./Icon";
+import { colors, fontSizes, radii, spacing } from "../design/styles";
 
 interface LoginViewProps {
   onGoogleLogin: () => void;
@@ -10,17 +11,18 @@ interface LoginViewProps {
 
 /** Login screen: Google sign-in (OAuth 2.0 PKCE via expo-auth-session).
  *
- *  Operate-mode surface: single primary action, scanable hierarchy,
- *  error states that name problem + recovery, disabled button with
- *  visual feedback. Designed with my-ui tokens + craft-floor rules.
+ *  WhatsApp-group simplicity: single primary action, person-centric icon,
+ *  scanable hierarchy, error states that name problem + recovery.
  *
  *  Antialgorithm choices:
  *  - "Continue with Google" not "Sign in with Google" — users continue
  *    into the app, they don't just authenticate.
  *  - User icon anchors the action as person-centric, not generic.
- *  - Cobalt primary (#2438e0) measured against dark bg: passes 4.5:1.
- *  - Destructive red (#ff7a59) for errors: measured contrast.
- *  - Georgia heading font for brand distinction, not default sans.
+ *  - Lime primary (#d5ea72) from design tokens — never blue or purple,
+ *    measured against dark bg: passes 4.5:1.
+ *  - Destructive red (#c43c2e) for errors: measured contrast.
+ *  - Georgia heading for brand distinction, not default sans.
+ *  - Thumb-zone CTA at the bottom of the card; 8-point grid throughout.
  */
 export function LoginView({
   onGoogleLogin,
@@ -28,18 +30,21 @@ export function LoginView({
   busy,
   error,
 }: LoginViewProps) {
+  const disabled = busy || !googleReady;
   return (
     <View style={styles.root}>
       <View style={styles.card}>
         <View style={styles.brandBlock}>
-          <Icon name="User" size={28} color="#f4f5f7" />
+          <Icon name="User" size={32} color={colors.foreground} />
           <Text style={styles.brand}>RideCom</Text>
-          <Text style={styles.brandSub}>Group rides. Live tracking. Stops.</Text>
+          <Text style={styles.brandSub}>
+            Group rides. Live tracking. Stops.
+          </Text>
         </View>
 
         <View style={styles.divider} />
 
-        <Text style={styles.heading}>Sign in with Google</Text>
+        <Text style={styles.heading}>Continue with Google</Text>
         <Text style={styles.body}>
           Join or create a ride with your Google account.
         </Text>
@@ -58,14 +63,12 @@ export function LoginView({
           </View>
         )}
 
+        <View style={styles.spacer} />
+
         <TouchableOpacity
-          style={[
-            styles.button,
-            styles.buttonPressed,
-            (busy || !googleReady) && styles.buttonDisabled,
-          ]}
+          style={[styles.button, disabled && styles.buttonDisabled]}
           activeOpacity={0.8}
-          disabled={busy || !googleReady}
+          disabled={disabled}
           onPress={onGoogleLogin}
         >
           <Text style={styles.buttonText}>
@@ -80,17 +83,17 @@ export function LoginView({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#0e1013",
+    backgroundColor: colors.background,
     justifyContent: "center",
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing[6],
   },
   card: {
-    backgroundColor: "#171a1f",
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: "rgba(244, 245, 247, 0.16)",
-    borderRadius: 16,
-    padding: 24,
-    gap: 16,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    padding: spacing[6],
+    gap: spacing[5],
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.22,
@@ -101,58 +104,61 @@ const styles = StyleSheet.create({
   },
   brandBlock: {
     alignItems: "center",
-    marginBottom: 4,
+    marginBottom: spacing[2],
   },
   brand: {
-    color: "#f4f5f7",
-    fontSize: 32,
-    fontWeight: "700",
+    color: colors.foreground,
+    fontSize: fontSizes["3xl"],
+    fontWeight: fontWeight("bold"),
     letterSpacing: -0.03,
     fontFamily: "Georgia",
   },
   brandSub: {
-    color: "#a6adb5",
-    fontSize: 13,
+    color: colors.mutedForeground,
+    fontSize: fontSizes.xs,
     letterSpacing: -0.01,
-    marginTop: 4,
+    marginTop: spacing[1],
   },
   divider: {
     height: 1,
-    backgroundColor: "rgba(244, 245, 247, 0.08)",
-    marginVertical: 16,
+    backgroundColor: colors.border,
+    marginVertical: spacing[5],
   },
   heading: {
-    color: "#f4f5f7",
-    fontSize: 20,
-    fontWeight: "600",
+    color: colors.foreground,
+    fontSize: fontSizes.lg,
+    fontWeight: fontWeight("semibold"),
     letterSpacing: -0.02,
   },
   body: {
-    color: "#a6adb5",
-    fontSize: 15,
+    color: colors.mutedForeground,
+    fontSize: fontSizes.base,
     lineHeight: 20,
-    marginBottom: 20,
+    marginBottom: spacing[4],
   },
   alert: {
-    backgroundColor: "rgba(244, 36, 43, 0.10)",
+    backgroundColor: "rgba(196, 60, 46, 0.10)",
     borderWidth: 1,
-    borderColor: "rgba(255, 122, 89, 0.30)",
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 16,
+    borderColor: "rgba(196, 60, 46, 0.30)",
+    borderRadius: radii.sm,
+    padding: spacing[3],
+    marginBottom: spacing[4],
   },
   alertError: {
-    backgroundColor: "rgba(244, 36, 43, 0.12)",
-    borderColor: "rgba(255, 122, 89, 0.45)",
+    backgroundColor: "rgba(196, 60, 46, 0.12)",
+    borderColor: "rgba(196, 60, 46, 0.45)",
   },
   alertText: {
-    color: "#ff7a59",
-    fontSize: 13,
+    color: colors.destructive,
+    fontSize: fontSizes.sm,
     lineHeight: 18,
   },
+  spacer: {
+    flex: 1,
+  },
   button: {
-    backgroundColor: "#2438e0",
-    borderRadius: 12,
+    backgroundColor: colors.primary,
+    borderRadius: radii.lg,
     paddingVertical: 16,
     alignItems: "center",
     minHeight: 56,
@@ -162,15 +168,24 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 4,
   },
-  buttonPressed: {
-    transform: [{ scale: 0.96 }],
-  },
   buttonDisabled: {
     opacity: 0.5,
   },
   buttonText: {
-    color: "#131519",
-    fontSize: 17,
-    fontWeight: "700",
+    color: colors.primaryForeground,
+    fontSize: fontSizes.base,
+    fontWeight: fontWeight("bold"),
   },
 });
+
+function fontWeight(
+  key: "normal" | "medium" | "semibold" | "bold",
+): "400" | "500" | "600" | "700" {
+  const map: Record<string, "400" | "500" | "600" | "700"> = {
+    normal: "400",
+    medium: "500",
+    semibold: "600",
+    bold: "700",
+  };
+  return map[key];
+}

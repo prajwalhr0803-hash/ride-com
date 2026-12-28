@@ -1,15 +1,9 @@
 import { useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { colors, fontSizes, radii, spacing } from "../design/styles";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { colors } from "../design/styles";
 import { Icon } from "./Icon";
 import { RideModeTabs, type RideMode } from "./RideModeTabs";
+import { rideSetupViewStyles } from "./RideSetupView.styles";
 
 interface RideSetupViewProps {
   userName: string;
@@ -19,7 +13,18 @@ interface RideSetupViewProps {
   error?: string;
 }
 
-/** Focus the setup screen on one clear ride action at a time. */
+/** Ride setup: create or join a ride, modelled on creating/joining a
+ *  WhatsApp group. One clear action at a time, thumb-zone primary CTA,
+ *  selection-style inputs, never a blank state.
+ *
+ *  Antialgorithm choices:
+ *  - "Create a ride" / "Join" not generic "Submit" — the verb names
+ *    what happens, not the form.
+ *  - Key icon anchors the input as access-code-centric, not generic text.
+ *  - Lime primary (#d5ea72) from design tokens — never blue or purple.
+ *  - Destructive red (#c43c2e) for errors: measured contrast.
+ *  - 8-point grid throughout; 44×44pt tap targets; thumb-zone button.
+ */
 export function RideSetupView({
   userName,
   onCreateRide,
@@ -39,45 +44,56 @@ export function RideSetupView({
     else onJoinRide(joinCode.trim());
   };
 
+  const isCreate = mode === "create";
+  const s = rideSetupViewStyles;
+
   return (
     <ScrollView
-      style={styles.root}
+      style={s.root}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.content}
+      contentContainerStyle={s.content}
     >
-      <View style={styles.identity}>
-        <View style={styles.brandLine}>
-          <View style={styles.brandMark}>
+      <View style={s.identity}>
+        <View style={s.brandLine}>
+          <View style={s.brandMark}>
             <Icon name="Route" size={19} color={colors.primaryForeground} />
           </View>
-          <Text style={styles.brand}>RIDECOM</Text>
+          <Text style={s.brand}>RIDECOM</Text>
         </View>
-        <Text style={styles.signedIn}>{`Signed in as ${userName}`}</Text>
+        <Text style={s.signedIn}>{`Signed in as ${userName}`}</Text>
       </View>
 
-      <View style={styles.intro}>
-        <Text style={styles.eyebrow}>RIDE TOGETHER</Text>
-        <Text style={styles.title}>Good roads are better shared.</Text>
-        <Text style={styles.subtitle}>
-          Start a ride for your crew, or join one already underway.
+      <View style={s.intro}>
+        <Text style={s.eyebrow}>{isCreate ? "CREATE A RIDE" : "JOIN A RIDE"}</Text>
+        <Text style={s.title}>
+          {isCreate
+            ? "Start a ride for your crew."
+            : "Join a ride already underway."}
+        </Text>
+        <Text style={s.subtitle}>
+          {isCreate
+            ? "Pick an invite code and share it with your group."
+            : "Ask your ride lead for the group's invite code."}
         </Text>
       </View>
 
-      <View style={styles.form}>
+      <View style={s.form}>
         <RideModeTabs mode={mode} onModeChange={setMode} />
 
-        <Text style={styles.fieldLabel}>
-          {mode === "create" ? "Choose an invite code" : "Enter your invite code"}
+        <Text style={s.fieldLabel}>
+          {isCreate ? "Choose an invite code" : "Enter your invite code"}
         </Text>
-        <View style={styles.inputRow}>
+        <View style={s.inputRow}>
           <Icon name="Key" size={19} color={colors.mutedForeground} />
           <TextInput
-            accessibilityLabel={mode === "create" ? "Choose an invite code" : "Enter your invite code"}
-            style={styles.input}
+            accessibilityLabel={
+              isCreate ? "Choose an invite code" : "Enter your invite code"
+            }
+            style={s.input}
             value={code}
-            onChangeText={mode === "create" ? setCreateCode : setJoinCode}
-            placeholder={mode === "create" ? "e.g. HIGHLAND-24" : "e.g. HIGHLAND-24"}
+            onChangeText={isCreate ? setCreateCode : setJoinCode}
+            placeholder={isCreate ? "e.g. HIGHLAND-24" : "e.g. HIGHLAND-24"}
             placeholderTextColor={colors.mutedForeground}
             autoCapitalize="characters"
             autoCorrect={false}
@@ -85,14 +101,14 @@ export function RideSetupView({
             onSubmitEditing={submit}
           />
         </View>
-        <Text style={styles.helper}>
-          {mode === "create"
+        <Text style={s.helper}>
+          {isCreate
             ? "Share this code with everyone joining your ride."
-            : "Ask your ride lead for the group’s invite code."}
+            : "Ask your ride lead for the group's invite code."}
         </Text>
 
         {!!error && (
-          <Text accessibilityLiveRegion="polite" style={styles.error}>
+          <Text accessibilityLiveRegion="polite" style={s.error}>
             {error}
           </Text>
         )}
@@ -102,120 +118,16 @@ export function RideSetupView({
           accessibilityState={{ disabled, busy }}
           disabled={disabled}
           onPress={submit}
-          style={[styles.submit, disabled && styles.submitDisabled]}
+          style={[s.submit, disabled && s.submitDisabled]}
         >
-          <Text style={styles.submitText}>
-            {busy ? "One moment…" : mode === "create" ? "Create ride" : "Join ride"}
+          <Text style={s.submitText}>
+            {busy ? "One moment…" : isCreate ? "Create a ride" : "Join"}
           </Text>
-          {!busy && <Icon name="ChevronRight" size={18} color={colors.primaryForeground} />}
+          {!busy && (
+            <Icon name="ChevronRight" size={18} color={colors.primaryForeground} />
+          )}
         </Pressable>
       </View>
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  content: {
-    flexGrow: 1,
-    justifyContent: "center",
-    paddingHorizontal: spacing[6],
-    paddingVertical: spacing[8],
-    gap: spacing[8],
-  },
-  identity: { gap: spacing[3] },
-  brandLine: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
-  brandMark: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.md,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  brand: {
-    color: colors.foreground,
-    fontSize: fontSizes.sm,
-    fontWeight: "700",
-    letterSpacing: 2.2,
-  },
-  signedIn: { color: colors.mutedForeground, fontSize: fontSizes.sm },
-  intro: { gap: spacing[3], maxWidth: 480 },
-  eyebrow: {
-    color: colors.primary,
-    fontSize: fontSizes.xs,
-    fontWeight: "700",
-    letterSpacing: 1.8,
-  },
-  title: {
-    color: colors.foreground,
-    fontSize: fontSizes["4xl"],
-    fontWeight: "700",
-    letterSpacing: -1.1,
-    lineHeight: 42,
-  },
-  subtitle: {
-    color: colors.mutedForeground,
-    fontSize: fontSizes.base,
-    lineHeight: 24,
-    maxWidth: 360,
-  },
-  form: {
-    gap: spacing[3],
-    maxWidth: 480,
-    width: "100%",
-    alignSelf: "center",
-  },
-  fieldLabel: {
-    color: colors.foreground,
-    fontSize: fontSizes.sm,
-    fontWeight: "600",
-    paddingTop: spacing[2],
-  },
-  inputRow: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing[3],
-    paddingHorizontal: spacing[4],
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    backgroundColor: colors.input,
-  },
-  input: {
-    flex: 1,
-    minHeight: 54,
-    color: colors.foreground,
-    fontSize: fontSizes.base,
-  },
-  helper: {
-    color: colors.mutedForeground,
-    fontSize: fontSizes.xs,
-    lineHeight: 18,
-  },
-  error: {
-    color: colors.destructiveForeground,
-    backgroundColor: colors.destructive,
-    borderRadius: radii.sm,
-    padding: spacing[3],
-    fontSize: fontSizes.sm,
-    lineHeight: 20,
-  },
-  submit: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing[2],
-    marginTop: spacing[2],
-    borderRadius: radii.lg,
-    backgroundColor: colors.primary,
-  },
-  submitDisabled: { opacity: 0.42 },
-  submitText: {
-    color: colors.primaryForeground,
-    fontSize: fontSizes.base,
-    fontWeight: "700",
-  },
-});
