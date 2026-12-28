@@ -80,6 +80,17 @@ describe("ApiClient", () => {
     expect(url).toBe("http://api.test/rides/ride-1/pullover");
   });
 
+  it("triggerSos posts rider position to the sos endpoint", async () => {
+    const fetchFn = mockFetch({ eventId: "e9" });
+    const client = new ApiClient("http://api.test", fetchFn);
+
+    const out = await client.triggerSos("tok", "ride-1", { lat: 1, lng: 2 });
+
+    expect(out.eventId).toBe("e9");
+    const [url] = (fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(url).toBe("http://api.test/rides/ride-1/sos");
+  });
+
   it("throws on a non-ok response", async () => {
     const fetchFn = mockFetch({}, false, 401);
     const client = new ApiClient("http://api.test", fetchFn);

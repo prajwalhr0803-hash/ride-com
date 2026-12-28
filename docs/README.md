@@ -31,6 +31,7 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-28 | [SOS endpoint and mobile SOS button](log/2026-12-28-sos.md) | pending |
 | 2026-12-28 | [Mobile login, ride setup, sync and pullover](log/2026-12-28-mobile-login-ride.md) | `df301e9` |
 | 2026-12-28 | [Wire device GPS into the mobile shell](log/2026-12-28-gps-wiring.md) | `b6b7b1d` |
 | 2026-12-28 | [Ride stops suggested by members](log/2026-12-28-stops.md) | `f73ab25` |

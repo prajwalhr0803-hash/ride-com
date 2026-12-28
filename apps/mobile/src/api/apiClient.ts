@@ -65,6 +65,15 @@ export class ApiClient {
     });
   }
 
+  /** Trigger an SOS event for the ride. */
+  async triggerSos(
+    token: string,
+    rideId: string,
+    input: PulloverRequest & { message?: string },
+  ): Promise<{ eventId: string }> {
+    return this.post(`/rides/${rideId}/sos`, token, input);
+  }
+
   /** Trigger a pullover event for the ride. */
   async triggerPullover(
     token: string,

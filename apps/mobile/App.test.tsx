@@ -33,6 +33,9 @@ vi.mock("./src/api/apiClient", () => ({
     async triggerPullover() {
       return { eventId: "evt-1" };
     }
+    async triggerSos() {
+      return { eventId: "evt-2" };
+    }
   },
 }));
 
@@ -186,6 +189,18 @@ describe("App", () => {
     expect(await screen.findByText(/Latest fix/)).toBeTruthy();
     fireEvent.click(screen.getByText("Pull over"));
     expect(await screen.findByText(/Pullover sent/)).toBeTruthy();
+  });
+
+  it("sos sends after the cancel countdown elapses", async () => {
+    queued.length = 0;
+    await renderToRideShell();
+    fireEvent.click(screen.getByText("Start tracking"));
+    expect(await screen.findByText(/Latest fix/)).toBeTruthy();
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByText("SOS"));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(screen.getByText(/SOS sent/)).toBeTruthy();
+    vi.useRealTimers();
   });
 
   it("offline button reports unavailable without a token instead of crashing", async () => {
