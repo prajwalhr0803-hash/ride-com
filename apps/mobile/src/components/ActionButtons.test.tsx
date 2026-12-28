@@ -32,6 +32,10 @@ vi.mock("react-native", () => ({
   StyleSheet: { create: (styles: unknown) => styles },
 }));
 
+vi.mock("./Icon", () => ({
+  Icon: ({ name }: { name: string }) => <span aria-hidden="true">{name}</span>,
+}));
+
 import { ActionButtons } from "./ActionButtons";
 
 describe("ActionButtons", () => {

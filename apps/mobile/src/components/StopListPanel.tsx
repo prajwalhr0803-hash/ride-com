@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { colors } from "../design/styles";
 import { Icon, type IconName } from "./Icon";
 import { stopIconName, stopColor } from "../route/route";
 import { stopListPanelStyles } from "./StopListPanel.styles";
@@ -32,7 +40,7 @@ const ICON_NAMES: Record<string, IconName> = {
 
 function StopIcon({ type }: { type: string }) {
   const name = ICON_NAMES[stopIconName(type)] ?? "MapPin";
-  return <Icon name={name} size={14} color="#ffffff" />;
+  return <Icon name={name} size={14} color={colors.destructiveForeground} />;
 }
 
 export function StopListPanel({
@@ -53,10 +61,15 @@ export function StopListPanel({
   );
 
   return (
-    <View style={styles.panel}>
+    <ScrollView
+      style={styles.panel}
+      contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+    >
       {onClose && (
         <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-          <Icon name="MapPin" size={20} color="#a6adb5" />
+          <Icon name="Close" size={20} color={colors.mutedForeground} />
         </TouchableOpacity>
       )}
       <View style={styles.headerRow}>
@@ -75,7 +88,7 @@ export function StopListPanel({
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>No stops yet</Text>
           <Text style={styles.emptyBody}>
-            Start tracking, then add stops along your route.
+            Add a stop at your current location.
           </Text>
         </View>
       ) : (
@@ -125,9 +138,9 @@ export function StopListPanel({
         </Text>
       </TouchableOpacity>
       {!latestFix && (
-        <Text style={styles.hint}>Start tracking to get a GPS fix first.</Text>
+        <Text style={styles.hint}>Show your location to add a stop.</Text>
       )}
       {!!error && <Text style={styles.error}>{error}</Text>}
-    </View>
+    </ScrollView>
   );
 }

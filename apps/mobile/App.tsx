@@ -17,6 +17,7 @@ export default function App() {
     latestPoint,
     route,
     tracking,
+    handleLocate,
     handleToggleTracking,
     handleSos,
     handlePullover,
@@ -92,11 +93,13 @@ export default function App() {
       position={latestPoint}
       route={route}
       tracking={tracking}
+      onLocate={handleLocate}
       onToggleTracking={handleToggleTracking}
       onSos={handleSos}
       onPullover={handlePullover}
       onDownloadOffline={handleDownloadOffline}
       onAddStop={handleAddStop}
+      error={error}
       actionStatus={actionStatus}
       packStatus={packStatus}
       queueCount={queueCount}

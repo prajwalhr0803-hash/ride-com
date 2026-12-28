@@ -8,6 +8,12 @@
 
 ## apps/mobile/src/utils
 
+### locationPoint.ts
+
+- `locationPoint(fix: LocationFix, rideId: string, userId: string, seq: number, batteryPct = -1,): QueuedPoint` — Convert a GPS fix into the shared offline location-point shape.
+
+## apps/mobile/src/utils
+
 ### offlineCorridor.ts
 
 - `corridorBounds(points: readonly LatLng[], paddingM: number = DEFAULT_CORRIDOR_PADDING_M,): GeoBounds` — Bounding box of route points padded by `paddingM` metres on every side, ready for an offline pack.
@@ -19,6 +25,13 @@
 
 - `enqueuePoint(queue: readonly QueuedPoint[], point: QueuedPoint,): QueuedPoint[]` — Stable identity of a queued point: per-rider sequence makes replays idempotent. */
 - `takeBatch(queue: readonly QueuedPoint[], limit = 100,): ` — Take up to `limit` oldest queued points for one sync batch, plus the remaining queue.
+
+## apps/mobile/src/utils
+
+### rideLocationActions.ts
+
+- `locateRide(options: { rideId: string | null; userId: string | null; getFix: ()` — Run ride GPS actions while keeping permission and tracking feedback visible.
+- `toggleRideTracking(options: { getTracker: ()` — Toggle a ride's tracker and report start, stop, permission, or provider failures.
 
 ## apps/spectator/src/utils
 

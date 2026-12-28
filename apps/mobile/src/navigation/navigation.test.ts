@@ -1,235 +1,111 @@
 import { describe, expect, it, vi } from "vitest";
+import type { NavigationDriver } from "./navigation";
+import { NavigationService } from "./navigation";
+import type { NavigationState, Route } from "./types";
 
-import type { LocationPoint } from "@ride-com/shared/interfaces";
+const route: Route = {
+  id: "route-1",
+  geometry: { type: "LineString", coordinates: [[77.5, 12.9], [77.6, 13]] },
+  distanceMeters: 5000,
+  durationSeconds: 300,
+  legs: [],
+};
 
-import type {
-  NavigationState,
-  Route,
-  TurnInstruction,
-} from "./types";
-import { NavigationService, NativeNavigationModule } from "./navigation";
-
-function makeLocation(overrides: Partial<LocationPoint> = {}): LocationPoint {
-  return {
-    rideId: "ride-1",
-    userId: "user-1",
-    recordedAt: 1000,
-    seq: 1,
-    lat: 12.9716,
-    lng: 77.5946,
-    speedMs: 10,
-    headingDeg: 90,
-    accuracyM: 5,
-    batteryPct: 80,
-    ...overrides,
+function makeDriver() {
+  let onProgress: ((state: NavigationState) => void) | undefined;
+  const driver: NavigationDriver = {
+    requestRoute: vi.fn().mockResolvedValue(route),
+    startNavigation: vi.fn().mockResolvedValue(undefined),
+    stopNavigation: vi.fn(),
+    previewRoute: vi.fn(),
+    releaseRoute: vi.fn(),
+    setCameraState: vi.fn(),
+    subscribeProgress: vi.fn((callback) => {
+      onProgress = callback;
+      return () => {
+        onProgress = undefined;
+      };
+    }),
   };
-}
-
-function makeRoute(overrides: Partial<Route> = {}): Route {
-  return {
-    id: "route-1",
-    geometry: { type: "LineString", coordinates: [[77.5946, 12.9716]] },
-    distanceMeters: 5000,
-    durationSeconds: 300,
-    legs: [
-      {
-        distanceMeters: 5000,
-        durationSeconds: 300,
-        steps: [
-          {
-            type: "left",
-            instruction: "Turn left onto Main St",
-            distanceMeters: 500,
-            durationSeconds: 30,
-            streetName: "Main St",
-          },
-          {
-            type: "right",
-            instruction: "Turn right onto Oak Ave",
-            distanceMeters: 1000,
-            durationSeconds: 60,
-            streetName: "Oak Ave",
-          },
-        ],
-      },
-    ],
-    ...overrides,
-  };
-}
-
-function makeNativeModule(): {
-  startNavigation: ReturnType<typeof vi.fn>;
-  stopNavigation: ReturnType<typeof vi.fn>;
-  updateLocation: ReturnType<typeof vi.fn>;
-  subscribeToTurnInstructions: ReturnType<typeof vi.fn>;
-  subscribeToRouteProgress: ReturnType<typeof vi.fn>;
-  unsubscribeTurnInstructions: ReturnType<typeof vi.fn>;
-  unsubscribeRouteProgress: ReturnType<typeof vi.fn>;
-  simulateTurnInstruction: (instruction: TurnInstruction) => void;
-  simulateRouteProgress: (state: NavigationState) => void;
-} {
-  const startNavigation = vi.fn().mockResolvedValue(undefined);
-  const stopNavigation = vi.fn().mockResolvedValue(undefined);
-  const updateLocation = vi.fn().mockResolvedValue(undefined);
-  let turnCallback: ((instruction: TurnInstruction) => void) | undefined;
-  let progressCallback: ((state: NavigationState) => void) | undefined;
-  const subscribeToTurnInstructions = vi.fn((cb: (instruction: TurnInstruction) => void) => {
-    turnCallback = cb;
-  });
-  const subscribeToRouteProgress = vi.fn((cb: (state: NavigationState) => void) => {
-    progressCallback = cb;
-  });
-  const unsubscribeTurnInstructions = vi.fn();
-  const unsubscribeRouteProgress = vi.fn();
-
-  return {
-    startNavigation,
-    stopNavigation,
-    updateLocation,
-    subscribeToTurnInstructions,
-    subscribeToRouteProgress,
-    unsubscribeTurnInstructions,
-    unsubscribeRouteProgress,
-    simulateTurnInstruction: (instruction: TurnInstruction) => {
-      turnCallback?.(instruction);
-    },
-    simulateRouteProgress: (state: NavigationState) => {
-      progressCallback?.(state);
-    },
-  };
+  return { driver, emitProgress: (state: NavigationState) => onProgress?.(state) };
 }
 
 describe("NavigationService", () => {
-  it("starts navigation and updates state", async () => {
-    const native = makeNativeModule();
-    const service = new NavigationService(native as unknown as NativeNavigationModule);
+  it("plans a route and exposes its preview metrics", async () => {
+    const { driver } = makeDriver();
+    const service = new NavigationService(driver);
 
-    const route = makeRoute();
-    await service.startNavigation(route);
-
-    expect(service.isNavigating()).toBe(true);
+    await expect(service.planRoute([77.5, 12.9], [77.6, 13])).resolves.toBe(route);
+    expect(driver.requestRoute).toHaveBeenCalledWith([77.5, 12.9], [77.6, 13]);
+    expect(driver.previewRoute).toHaveBeenCalledWith(route);
+    expect(driver.setCameraState).toHaveBeenCalledWith("overview");
+    expect(service.getState().distanceRemainingMeters).toBe(5000);
     expect(service.getRoute()).toBe(route);
-    const state = service.getState();
-    expect(state.status).toBe("navigating");
-    expect(state.distanceRemainingMeters).toBe(5000);
-    expect(native.startNavigation).toHaveBeenCalledWith(JSON.stringify(route));
   });
 
-  it("stops navigation and resets state", async () => {
-    const native = makeNativeModule();
-    const service = new NavigationService(native as unknown as NativeNavigationModule);
+  it("exits to route overview and can resume the same route", async () => {
+    const { driver } = makeDriver();
+    const service = new NavigationService(driver);
+    await service.planRoute([77.5, 12.9], [77.6, 13]);
 
-    await service.startNavigation(makeRoute());
-    await service.stopNavigation();
+    await service.startNavigation();
+    expect(service.isNavigating()).toBe(true);
+    expect(service.getState().status).toBe("navigating");
 
+    service.exitNavigation();
     expect(service.isNavigating()).toBe(false);
+    expect(service.getRoute()).toBe(route);
+    expect(service.getState().status).toBe("idle");
+    expect(driver.previewRoute).toHaveBeenLastCalledWith(route);
+    expect(driver.setCameraState).toHaveBeenLastCalledWith("overview");
+
+    await service.startNavigation();
+    expect(driver.startNavigation).toHaveBeenCalledTimes(2);
+    expect(service.isNavigating()).toBe(true);
+  });
+
+  it("releases the native route when navigation is ended", async () => {
+    const { driver } = makeDriver();
+    const service = new NavigationService(driver);
+    await service.planRoute([77.5, 12.9], [77.6, 13]);
+
+    service.stopNavigation();
+    expect(driver.stopNavigation).toHaveBeenCalledOnce();
+    expect(driver.previewRoute).toHaveBeenLastCalledWith(null);
+    expect(driver.releaseRoute).toHaveBeenCalledWith(route);
+    expect(driver.setCameraState).toHaveBeenLastCalledWith("overview");
     expect(service.getRoute()).toBeNull();
-    const state = service.getState();
-    expect(state.status).toBe("idle");
-    expect(state.distanceRemainingMeters).toBe(0);
-    expect(native.stopNavigation).toHaveBeenCalled();
+    expect(service.getState().status).toBe("idle");
   });
 
-  it("updateLocation does nothing when not navigating", async () => {
-    const native = makeNativeModule();
-    const service = new NavigationService(native as unknown as NativeNavigationModule);
-
-    await service.updateLocation(makeLocation());
-
-    expect(native.updateLocation).not.toHaveBeenCalled();
-    expect(service.getState().currentLocation).toBeUndefined();
-  });
-
-  it("updateLocation passes through to native module when navigating", async () => {
-    const native = makeNativeModule();
-    const service = new NavigationService(native as unknown as NativeNavigationModule);
-
-    await service.startNavigation(makeRoute());
-    const location = makeLocation({ recordedAt: 2000, seq: 2 });
-    await service.updateLocation(location);
-
-    expect(native.updateLocation).toHaveBeenCalledWith(
-      12.9716,
-      77.5946,
-      2000,
-      10,
-      90,
-      5,
-    );
-    expect(service.getState().currentLocation).toBe(location);
-  });
-
-  it("onTurnInstruction receives instructions from native module", () => {
-    const native = makeNativeModule();
-    const service = new NavigationService(native as unknown as NativeNavigationModule);
-
-    const callback = vi.fn();
-    const unsubscribe = service.onTurnInstruction(callback);
-
-    const instruction: TurnInstruction = {
-      type: "left",
-      instruction: "Turn left onto Main St",
-      distanceMeters: 500,
-      durationSeconds: 30,
-      streetName: "Main St",
-    };
-    native.simulateTurnInstruction(instruction);
-
-    expect(callback).toHaveBeenCalledWith(instruction);
-    unsubscribe();
-    native.simulateTurnInstruction(instruction);
-    expect(callback).toHaveBeenCalledTimes(1);
-    expect(native.unsubscribeTurnInstructions).toHaveBeenCalled();
-  });
-
-  it("onRouteProgress receives progress updates from native module", () => {
-    const native = makeNativeModule();
-    const service = new NavigationService(native as unknown as NativeNavigationModule);
-
-    const callback = vi.fn();
-    const unsubscribe = service.onRouteProgress(callback);
-
-    const state: NavigationState = {
+  it("forwards route progress and removes the SDK subscription after the last listener", async () => {
+    const { driver, emitProgress } = makeDriver();
+    const service = new NavigationService(driver);
+    const listener = vi.fn();
+    const unsubscribe = service.onRouteProgress(listener);
+    const progress: NavigationState = {
       status: "navigating",
       currentLegIndex: 0,
-      currentStepIndex: 0,
-      distanceToNextTurnMeters: 500,
-      distanceRemainingMeters: 4500,
-      durationRemainingSeconds: 270,
+      currentStepIndex: 1,
+      distanceToNextTurnMeters: 250,
+      distanceRemainingMeters: 3200,
+      durationRemainingSeconds: 180,
     };
-    native.simulateRouteProgress(state);
 
-    expect(callback).toHaveBeenCalledWith(state);
+    emitProgress(progress);
+    expect(listener).toHaveBeenLastCalledWith(progress);
+    expect(service.getState().distanceRemainingMeters).toBe(3200);
     unsubscribe();
-    native.simulateRouteProgress(state);
-    expect(callback).toHaveBeenCalledTimes(1);
-    expect(native.unsubscribeRouteProgress).toHaveBeenCalled();
+    expect(driver.subscribeProgress).toHaveBeenCalledOnce();
   });
 
-  it("advanceToNextInstruction moves through route steps", async () => {
+  it("surfaces missing driver and route errors instead of showing false success", async () => {
     const service = new NavigationService();
-    await service.startNavigation(makeRoute());
-
-    service.advanceToNextInstruction();
-    expect(service.getState().nextTurn?.instruction).toBe("Turn left onto Main St");
-
-    service.advanceToNextInstruction();
-    expect(service.getState().nextTurn?.instruction).toBe("Turn right onto Oak Ave");
-
-    service.advanceToNextInstruction();
-    expect(service.getState().status).toBe("arrived");
-    expect(service.getState().nextTurn).toBeUndefined();
-  });
-
-  it("setOffRoute changes status", () => {
-    const service = new NavigationService();
-    service.setOffRoute();
-    expect(service.getState().status).toBe("off_route");
-  });
-
-  it("setArrived changes status", () => {
-    const service = new NavigationService();
-    service.setArrived();
-    expect(service.getState().status).toBe("arrived");
+    await expect(service.planRoute([77.5, 12.9], [77.6, 13])).rejects.toThrow(
+      "Mapbox navigation is unavailable.",
+    );
+    await expect(service.startNavigation()).rejects.toThrow(
+      "Mapbox navigation is unavailable.",
+    );
   });
 });

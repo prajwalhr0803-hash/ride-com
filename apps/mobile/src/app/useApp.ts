@@ -12,6 +12,7 @@ import { QueueStore } from "../utils/offlineStore";
 import { LocationTracker } from "../location/locationTracker";
 import { expoLocationProvider } from "../location/expoLocationProvider";
 import { useGoogleIdToken } from "../auth/useGoogleIdToken";
+import { locateRide, toggleRideTracking } from "../utils/rideLocationActions";
 import {
   clearSession,
   getStoredSession,
@@ -45,6 +46,7 @@ export interface UseAppReturn {
   handleLogout: () => void;
   handleCreateRide: (joinCode: string) => void;
   handleJoinRide: (joinRideId: string) => void;
+  handleLocate: () => Promise<boolean>;
   handleToggleTracking: () => void;
   handleAddStop: (input: RouteStopInput) => void;
   handleSos: () => void;
@@ -98,15 +100,17 @@ export function useApp(): UseAppReturn {
       setBusy(false);
     }
   };
-
   const handleLogout = () => {
+    trackerRef.current?.stop();
+    trackerRef.current = null;
+    trackingRef.current = false;
+    setTracking(false);
     clearSession();
     setSession(null);
     setPersistedSession(null);
     setRideId(null);
     setRoute(emptyRoutePlan);
   };
-
   const runRideAction = async (action: (token: string) => Promise<string>, failMessage: string) => {
     if (!session) return;
     setBusy(true);
@@ -120,7 +124,6 @@ export function useApp(): UseAppReturn {
       setBusy(false);
     }
   };
-
   const handleCreateRide = (joinCode: string) =>
     runRideAction(
       async (token) => (await apiRef.current.createRide(token, joinCode)).id,
@@ -131,38 +134,47 @@ export function useApp(): UseAppReturn {
       async (token) => { await apiRef.current.joinRide(token, joinRideId); return joinRideId; },
       "Could not join that ride — check the ride ID."
     );
-
   const handleToggleTracking = async () => {
-    const tracker = getTracker();
-    if (trackingRef.current) { tracker.stop(); setTracking(false); return; }
-    const { status } = await tracker.start();
-    setTracking(status === "granted");
+    await toggleRideTracking({
+      getTracker,
+      trackingRef,
+      setTracking,
+      setStatus: setActionStatus,
+    });
   };
 
+  const handleLocate = (): Promise<boolean> =>
+    locateRide({
+      rideId,
+      userId: session?.user.id ?? null,
+      getFix: () => expoLocationProvider.getCurrentPositionAsync(),
+      setPoint: setLatestPoint,
+      setStatus: setActionStatus,
+    });
   const getStore = (): QueueStore => {
     if (!storeRef.current) { storeRef.current = new QueueStore(); storeRef.current.init(); }
     return storeRef.current;
   };
-
-  const getTracker = (): LocationTracker => {
+  function getTracker(): LocationTracker {
     if (!trackerRef.current) {
       if (!session || !rideId) throw new Error("No active ride");
       const store = getStore();
       trackerRef.current = new LocationTracker(store, expoLocationProvider, rideId, session.user.id, { onFix: (point) => setLatestPoint(point) });
     }
     return trackerRef.current;
-  };
-
+  }
   const handleAddStop = async (input: RouteStopInput) => {
     if (!session || !rideId) return;
+    setActionStatus("Adding stop…");
     try {
       await apiRef.current.addStop(session.accessToken, rideId, input);
       setRoute((prev) => ({ ...prev, stops: [...prev.stops, { id: `stop-${Date.now()}`, lat: input.lat, lng: input.lng, label: input.label ?? input.type, type: input.type, order: prev.stops.length }] }));
+      setActionStatus("Stop added.");
     } catch {
       setError("Could not add stop.");
+      setActionStatus("Could not add stop — check connection and retry.");
     }
   };
-
   useEffect(() => {
     if (!trackingRef.current) return;
     const iv = setInterval(async () => {
@@ -179,9 +191,12 @@ export function useApp(): UseAppReturn {
     }, 20_000);
     return () => clearInterval(iv);
   }, [trackingRef.current, session, rideId]);
-
   const handleSos = async () => {
-    if (!latestPoint) return;
+    if (!latestPoint) {
+      setActionStatus("Waiting for a GPS fix before sending SOS.");
+      return;
+    }
+    setActionStatus("Sending SOS…");
     try {
       await apiRef.current.triggerSos(session!.accessToken, rideId!, latestPoint);
       setActionStatus("SOS sent to your ride group.");
@@ -191,7 +206,11 @@ export function useApp(): UseAppReturn {
   };
 
   const handlePullover = async () => {
-    if (!latestPoint) return;
+    if (!latestPoint) {
+      setActionStatus("Waiting for a GPS fix before sending pull-over.");
+      return;
+    }
+    setActionStatus("Sending pull-over…");
     try {
       await apiRef.current.triggerPullover(session!.accessToken, rideId!, latestPoint);
       setActionStatus("Pullover sent to your ride group.");
@@ -217,7 +236,7 @@ export function useApp(): UseAppReturn {
     ready,
     setPersistedSession,
     handleLogin, handleLogout, handleCreateRide, handleJoinRide,
-    handleToggleTracking, handleAddStop, handleSos, handlePullover,
+    handleLocate, handleToggleTracking, handleAddStop, handleSos, handlePullover,
     handleDownloadOffline,
   };
 }

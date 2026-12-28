@@ -1,10 +1,24 @@
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-afterEach(cleanup);
+beforeEach(() => vi.stubEnv("EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN", "pk.test"));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 const queued: unknown[] = [];
+const gpsFix = {
+  coords: {
+    latitude: 12.9716,
+    longitude: 77.5946,
+    speed: 10,
+    heading: 90,
+    accuracy: 5,
+  },
+  timestamp: 1000,
+};
 
 vi.mock("expo-sqlite", () => ({
   openDatabaseSync: vi.fn(() => ({
@@ -69,41 +83,31 @@ vi.mock("./src/utils/offlineStore", () => ({
 
 vi.mock("./src/location/expoLocationProvider", () => ({
   expoLocationProvider: {
-    requestForegroundPermissionsAsync: vi.fn(async () => ({
-      status: "granted",
-    })),
-    watchPositionAsync: vi.fn(
-      async (
-        _options: unknown,
-        callback: (fix: {
-          coords: {
-            latitude: number;
-            longitude: number;
-            speed: number;
-            heading: number;
-            accuracy: number;
-          };
-          timestamp: number;
-        }) => void,
-      ) => {
-        callback({
-          coords: {
-            latitude: 12.9716,
-            longitude: 77.5946,
-            speed: 10,
-            heading: 90,
-            accuracy: 5,
-          },
-          timestamp: 1000,
-        });
-        return { subscription: { remove: vi.fn() } };
-      },
-    ),
+    requestForegroundPermissionsAsync: vi.fn(async () => ({ status: "granted" })),
+    getCurrentPositionAsync: vi.fn(async () => gpsFix),
+    watchPositionAsync: vi.fn(async (_options: unknown, callback: (fix: typeof gpsFix) => void) => {
+      callback(gpsFix);
+      return { subscription: { remove: vi.fn() } };
+    }),
   },
 }));
 
 vi.mock("react-native", () => ({
+  ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  Pressable: ({
+    children,
+    onPress,
+    accessibilityLabel,
+  }: {
+    children?: ReactNode;
+    onPress?: () => void;
+    accessibilityLabel?: string;
+  }) => (
+    <button aria-label={accessibilityLabel} onClick={() => onPress?.()}>
+      {children}
+    </button>
+  ),
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
   TextInput: ({
     value,
@@ -127,7 +131,11 @@ vi.mock("react-native", () => ({
     children?: ReactNode;
     onPress?: () => void;
   }) => <button onClick={() => void onPress?.()}>{children}</button>,
-  StyleSheet: { create: (styles: unknown) => styles },
+  StyleSheet: {
+    create: (styles: unknown) => styles,
+    absoluteFill: {},
+    absoluteFillObject: {},
+  },
 }));
 
 vi.mock("expo-status-bar", () => ({ StatusBar: () => null }));
@@ -143,13 +151,48 @@ vi.mock("@rnmapbox/maps", () => ({
   },
 }));
 
+vi.mock("@rnmapbox/navigation", () => ({
+  default: {
+    setAccessToken: vi.fn(),
+    requestRoutes: vi.fn(),
+    startActiveGuidance: vi.fn(),
+    stopNavigation: vi.fn(),
+    previewRoute: vi.fn(),
+    setCameraState: vi.fn(),
+    addRouteProgressListener: vi.fn(() => ({ remove: vi.fn() })),
+    addOffRouteListener: vi.fn(() => ({ remove: vi.fn() })),
+    addArriveListener: vi.fn(() => ({ remove: vi.fn() })),
+  },
+  NAVIGATION_MAP_VIEW_IMPL: "navigation",
+  NavigationViewport: () => null,
+}));
+
+vi.mock("@expo/ui", () => ({
+  Host: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  BottomSheet: ({
+    children,
+    isPresented,
+  }: {
+    children?: ReactNode;
+    isPresented: boolean;
+  }) => (isPresented ? <div>{children}</div> : null),
+}));
+
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
+vi.mock("./src/components/Icon", () => ({
+  Icon: ({ name }: { name: string }) => <span>{name}</span>,
+}));
+
 import App from "./App";
 
 async function renderToRideShell() {
   render(<App />);
   fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
   fireEvent.change(
-    await screen.findByPlaceholderText("e.g. ABCD-1234"),
+    await screen.findByPlaceholderText("e.g. HIGHLAND-24"),
     { target: { value: "ABC123" } },
   );
   fireEvent.click(screen.getByText("Create ride"));
@@ -166,13 +209,21 @@ describe("App", () => {
   it("start tracking shows the latest fix", async () => {
     await renderToRideShell();
     fireEvent.click(screen.getByText("Start tracking"));
-    expect(await screen.findByText(/Latest fix: 12\.97160, 77\.59460/)).toBeTruthy();
+    expect(await screen.findByText(/GPS · 12\.97160, 77\.59460/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Stop tracking"));
+    expect(screen.getByText("Start tracking")).toBeTruthy();
+  });
+
+  it("recenter requests and displays a one-shot GPS position", async () => {
+    await renderToRideShell();
+    fireEvent.click(screen.getByRole("button", { name: "Show my location" }));
+    expect(await screen.findByText(/GPS · 12\.97160, 77\.59460/)).toBeTruthy();
   });
 
   it("pullover sends the latest fix to the ride", async () => {
     await renderToRideShell();
     fireEvent.click(screen.getByText("Start tracking"));
-    expect(await screen.findByText(/Latest fix/)).toBeTruthy();
+    expect(await screen.findByText(/GPS ·/)).toBeTruthy();
     fireEvent.click(screen.getByText("Pull over"));
     expect(await screen.findByText(/Pullover sent/)).toBeTruthy();
   });
@@ -180,7 +231,7 @@ describe("App", () => {
   it("sos sends after the cancel countdown elapses", async () => {
     await renderToRideShell();
     fireEvent.click(screen.getByText("Start tracking"));
-    expect(await screen.findByText(/Latest fix/)).toBeTruthy();
+    expect(await screen.findByText(/GPS ·/)).toBeTruthy();
     vi.useFakeTimers();
     fireEvent.click(screen.getByText("SOS"));
     await vi.advanceTimersByTimeAsync(5000);

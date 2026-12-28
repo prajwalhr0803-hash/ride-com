@@ -4,15 +4,16 @@ import { colors, fontSizes, radii, spacing } from "./styles";
 
 describe("design styles", () => {
   it("exports color tokens", () => {
-    expect(colors.background).toBe("#0e1013");
-    expect(colors.foreground).toBe("#f4f5f7");
-    expect(colors.primary).toBe("#2438e0");
-    expect(colors.destructive).toBe("#ff7a59");
+    expect(colors.background).toBe("#0c1114");
+    expect(colors.foreground).toBe("#f3f4ec");
+    expect(colors.primary).toBe("#d5ea72");
+    expect(colors.destructive).toBe("#c43c2e");
   });
 
   it("exports font size tokens", () => {
     expect(fontSizes.base).toBe(16);
     expect(fontSizes["2xl"]).toBe(24);
+    expect(fontSizes["4xl"]).toBe(36);
   });
 
   it("exports radius tokens", () => {
