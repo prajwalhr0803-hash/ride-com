@@ -1,6 +1,6 @@
 # Mobile login, ride setup, sync and pullover
 
-**Commit:** pending · **Date:** 2026-12-28 · **Feature:** mobile login/ride screens (Phase 3)
+**Commit:** df301e9 · **Date:** 2026-12-28 · **Feature:** mobile login/ride screens (Phase 3)
 
 ## What was completed
 
