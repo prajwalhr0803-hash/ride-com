@@ -144,10 +144,13 @@ const plannedRoute: Route = {
 };
 
 function makeService(
-  requestRoute: NavigationDriver["requestRoute"] = vi.fn(async () => plannedRoute),
+  requestRoutes: NavigationDriver["requestRoutes"] = vi.fn(async () => ({
+    primary: plannedRoute,
+    alternatives: [],
+  })),
 ) {
   const driver: NavigationDriver = {
-    requestRoute,
+    requestRoutes,
     startNavigation: vi.fn(async () => undefined),
     stopNavigation: vi.fn(),
     previewRoute: vi.fn(),
@@ -159,8 +162,8 @@ function makeService(
   return { service: new NavigationService(driver), driver };
 }
 
-function renderMainView(requestRoute?: NavigationDriver["requestRoute"]) {
-  const { service, driver } = makeService(requestRoute);
+function renderMainView(requestRoutes?: NavigationDriver["requestRoutes"]) {
+  const { service, driver } = makeService(requestRoutes);
   const onLocate = vi.fn(async () => true);
   render(
     <MainView
@@ -205,10 +208,9 @@ describe("MainView", () => {
 
   it("plans a route when destination is selected, starts guidance, exits to preview, and resumes", async () => {
     const { driver } = renderMainView();
-    // Simulate destination search result (Google Maps UX)
     fireEvent.click(screen.getByRole("button", { name: "Choose destination" }));
     expect(await screen.findByText("2.4 km")).toBeTruthy();
-    expect(driver.requestRoute).toHaveBeenCalledWith(
+    expect(driver.requestRoutes).toHaveBeenCalledWith(
       [position.lng, position.lat],
       [77.6, 13],
     );
@@ -220,7 +222,6 @@ describe("MainView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Resume" }));
     await waitFor(() => expect(driver.startNavigation).toHaveBeenCalledTimes(2));
   });
-
   it("clears the route only when End route is pressed", async () => {
     renderMainView();
     fireEvent.click(screen.getByRole("button", { name: "Choose destination" }));
@@ -230,10 +231,10 @@ describe("MainView", () => {
   });
 
   it("shows a route failure and allows a retry", async () => {
-    const requestRoute = vi.fn(async () => plannedRoute);
-    requestRoute.mockRejectedValueOnce(new Error("Mapbox unavailable"));
-    requestRoute.mockResolvedValueOnce(plannedRoute);
-    renderMainView(requestRoute);
+    const requestRoutes = vi.fn<NavigationDriver["requestRoutes"]>()
+      .mockRejectedValueOnce(new Error("Mapbox unavailable"))
+      .mockResolvedValueOnce({ primary: plannedRoute, alternatives: [] });
+    renderMainView(requestRoutes);
     fireEvent.click(screen.getByRole("button", { name: "Choose destination" }));
     expect(await screen.findByText("Mapbox unavailable")).toBeTruthy();
 

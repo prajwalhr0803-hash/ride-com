@@ -29,6 +29,7 @@ interface RideMapProps {
   destination: Coordinate | null;
   navigationActive: boolean;
   cameraState: CameraState;
+  navigationControlsTop?: number;
   focusedCoordinate: Coordinate | null;
   stopMode: boolean;
   onLocate: () => Promise<boolean>;
@@ -47,6 +48,7 @@ export function RideMap({
   destination,
   navigationActive,
   cameraState,
+  navigationControlsTop = spacing[2] + 104,
   focusedCoordinate,
   stopMode,
   onLocate,
@@ -97,10 +99,6 @@ export function RideMap({
     destination ?? route?.geometry.coordinates.at(-1) ?? null;
 
   const recenter = () => {
-    if (navigationActive && route) {
-      onRecenter();
-      return;
-    }
     if (position) {
       centerOnCoordinate([position.lng, position.lat]);
       return;
@@ -111,31 +109,21 @@ export function RideMap({
     });
   };
 
-  const alignNorth = () => {
-    onAlignNorth();
-    camera.current?.setCamera({
-      centerCoordinate: center,
-      heading: 0,
-      pitch: 0,
-      animationDuration: 450,
-    });
-  };
-
   const handleSearchChange = (text: string) => {
     setSearchQuery(text);
   };
 
   return (
     <View style={rideMapStyles.root}>
-      <DestinationSearch
-        accessToken={accessToken}
-        query={searchQuery}
-        onQueryChange={handleSearchChange}
-        onResultPress={onSearchResultPress}
-        onClose={() => {
-          setSearchQuery("");
-        }}
-      />
+      {!navigationActive && (
+        <DestinationSearch
+          accessToken={accessToken}
+          query={searchQuery}
+          onQueryChange={handleSearchChange}
+          onResultPress={onSearchResultPress}
+          onClose={() => setSearchQuery("")}
+        />
+      )}
 
       <Mapbox.MapView
         style={rideMapStyles.map}
@@ -156,7 +144,12 @@ export function RideMap({
           defaultSettings={{ centerCoordinate: center, zoomLevel: 14 }}
         />
         <NavigationViewport
-          padding={{ top: 88, right: 24, bottom: 220, left: 24 }}
+          padding={{
+            top: navigationActive ? navigationControlsTop : 88,
+            right: 24,
+            bottom: 220,
+            left: 24,
+          }}
           routeLineStyle={{
             color: colors.primary,
             casingColor: colors.primaryForeground,
@@ -196,33 +189,53 @@ export function RideMap({
       </Mapbox.MapView>
 
       {navigationActive && route && (
-        <Pressable
-          testID="align-north-button"
-          accessibilityRole="button"
-          accessibilityLabel="Align map north"
-          onPress={alignNorth}
-          style={[rideMapStyles.recenterButton, { top: spacing[2] + 104 }]}
+        <View
+          testID="navigation-camera-controls"
+          style={[
+            rideMapStyles.navigationCameraControls,
+            { top: navigationControlsTop + 52 },
+          ]}
         >
-          <Icon name="ArrowUp" size={22} color={colors.foreground} />
-        </Pressable>
+          <Pressable
+            testID="align-north-button"
+            accessibilityRole="button"
+            accessibilityLabel="Align map north"
+            onPress={() => {
+              onAlignNorth();
+              camera.current?.setCamera({
+                centerCoordinate: center,
+                heading: 0,
+                pitch: 0,
+                animationDuration: 450,
+              });
+            }}
+            style={rideMapStyles.navigationCameraButton}
+          >
+            <Icon name="ArrowUp" size={22} color={colors.foreground} />
+          </Pressable>
+          {cameraState !== "following" && (
+            <Pressable
+              testID="recenter-button"
+              accessibilityRole="button"
+              accessibilityLabel="Follow my direction"
+              onPress={onRecenter}
+              style={rideMapStyles.navigationCameraButton}
+            >
+              <Icon name="Crosshair" size={22} color={colors.foreground} />
+            </Pressable>
+          )}
+        </View>
       )}
-      {(!navigationActive || cameraState !== "following") && (
+      {!navigationActive && (
         <Pressable
           testID="recenter-button"
           accessibilityRole="button"
           accessibilityLabel={
-            navigationActive
-              ? "Follow my direction"
-              : waitingForPosition
-                ? "Waiting for GPS location"
-                : "Show my location"
+            waitingForPosition ? "Waiting for GPS location" : "Show my location"
           }
           accessibilityState={{ busy: waitingForPosition }}
           onPress={recenter}
-          style={[
-            rideMapStyles.recenterButton,
-            { top: spacing[2] + 104 + (navigationActive ? 60 : 0) },
-          ]}
+          style={[rideMapStyles.recenterButton, { top: spacing[2] + 104 }]}
         >
           <Icon name="Crosshair" size={22} color={colors.foreground} />
         </Pressable>

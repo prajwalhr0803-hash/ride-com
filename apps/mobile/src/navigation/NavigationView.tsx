@@ -5,6 +5,7 @@ import type { NavigationState, TurnDirection } from "./types";
 
 interface NavigationViewProps {
   state: NavigationState;
+  timeSavedSeconds?: number;
 }
 
 const TURN_ICONS: Record<TurnDirection, IconName> = {
@@ -22,7 +23,7 @@ const TURN_ICONS: Record<TurnDirection, IconName> = {
 };
 
 /** Compact turn and remaining-distance guidance panel. */
-export function NavigationView({ state }: NavigationViewProps) {
+export function NavigationView({ state, timeSavedSeconds = 0 }: NavigationViewProps) {
   if (state.status === "idle") return null;
 
   if (state.status === "arrived") {
@@ -52,9 +53,17 @@ export function NavigationView({ state }: NavigationViewProps) {
     <View style={styles.container}>
       <View style={styles.headerRow}>
         <Text style={styles.distance}>{formatDistance(state.distanceToNextTurnMeters)}</Text>
-        <Text style={styles.totalDistance}>
-          {`${Math.round(state.distanceRemainingMeters / 1000)} km • ${formatDuration(state.durationRemainingSeconds)}`}
-        </Text>
+        <View style={styles.routeMetrics}>
+          <Text style={styles.eta} selectable>
+            {`ETA ${formatArrivalTime(state.durationRemainingSeconds)}`}
+          </Text>
+          <Text style={styles.totalDistance} selectable>
+            {`${formatDistance(state.distanceRemainingMeters)} remaining · ${formatDuration(state.durationRemainingSeconds)}`}
+          </Text>
+          {timeSavedSeconds !== 0 && (
+            <Text style={styles.timeSaved}>{formatTimeDifference(timeSavedSeconds)}</Text>
+          )}
+        </View>
       </View>
       {nextTurn && (
         <View style={styles.turnContainer}>
@@ -62,7 +71,9 @@ export function NavigationView({ state }: NavigationViewProps) {
             <Icon name={icon} size={26} color={colors.primary} />
           </View>
           <View style={styles.turnTextContainer}>
-            <Text style={styles.turnInstruction}>{nextTurn.instruction}</Text>
+            <Text style={styles.turnInstruction} selectable>
+              {displayInstruction(nextTurn)}
+            </Text>
             {nextTurn.streetName && (
               <Text style={styles.turnStreet}>{nextTurn.streetName}</Text>
             )}
@@ -84,6 +95,24 @@ function formatDuration(seconds: number): string {
   return `${minutes} min`;
 }
 
+function formatArrivalTime(seconds: number): string {
+  return new Date(Date.now() + seconds * 1000).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function formatTimeDifference(seconds: number): string {
+  const minutes = Math.round(Math.abs(seconds) / 60);
+  return seconds > 0 ? `Saves ${minutes} min` : `${minutes} min slower`;
+}
+
+function displayInstruction(turn: NonNullable<NavigationState["nextTurn"]>): string {
+  return turn.maneuverType === "depart" || turn.type === "depart"
+    ? "Continue straight"
+    : turn.instruction;
+}
+
 const styles = StyleSheet.create({
   container: {
     gap: spacing[3],
@@ -96,15 +125,22 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "baseline",
+    alignItems: "flex-start",
     gap: spacing[2],
   },
+  routeMetrics: { alignItems: "flex-end", gap: spacing[1] },
   distance: {
     color: colors.foreground,
     fontSize: fontSizes["2xl"],
     fontWeight: "700",
   },
-  totalDistance: { color: colors.mutedForeground, fontSize: fontSizes.xs },
+  eta: { color: colors.foreground, fontSize: fontSizes.sm, fontWeight: "700" },
+  totalDistance: {
+    color: colors.mutedForeground,
+    fontSize: fontSizes.xs,
+    textAlign: "right",
+  },
+  timeSaved: { color: colors.primary, fontSize: fontSizes.xs, fontWeight: "700" },
   turnContainer: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
   turnIcon: {
     width: 44,

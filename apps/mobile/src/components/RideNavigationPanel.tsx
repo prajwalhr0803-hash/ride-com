@@ -2,17 +2,22 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, fontSizes, radii, spacing } from "../design/styles";
 import { NavigationView } from "../navigation/NavigationView";
 import type { NavigationState, Route } from "../navigation/types";
-import { Icon } from "./Icon";
+import { RoutePreview } from "./RoutePreview";
 
 interface RideNavigationPanelProps {
   state: NavigationState;
   active: boolean;
   route: Route | null;
+  suggestedRoute: Route | null;
+  timeSavedSeconds: number;
+  riderCount: number;
   planning: boolean;
   hasNavigated: boolean;
   onStart: () => void;
   onExit: () => void;
   onEnd: () => void;
+  onAcceptSuggestion: () => void;
+  onRejectSuggestion: () => void;
 }
 
 /** Shows route preview actions or active turn-by-turn guidance controls.
@@ -22,16 +27,24 @@ export function RideNavigationPanel({
   state,
   active,
   route,
+  suggestedRoute,
+  timeSavedSeconds,
+  riderCount,
   planning,
   hasNavigated,
   onStart,
   onExit,
   onEnd,
+  onAcceptSuggestion,
+  onRejectSuggestion,
 }: RideNavigationPanelProps) {
   if (active) {
     return (
       <View style={styles.guidance}>
-        <NavigationView state={state} />
+        <Text style={styles.rideStatus}>
+          {`Ride active · ${riderCount} rider${riderCount !== 1 ? "s" : ""}`}
+        </Text>
+        <NavigationView state={state} timeSavedSeconds={timeSavedSeconds} />
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
@@ -54,38 +67,16 @@ export function RideNavigationPanel({
 
   if (route) {
     return (
-      <View style={styles.routePanel}>
-        <View style={styles.summary}>
-          <View>
-            <Text style={styles.eyebrow}>ROUTE PREVIEW</Text>
-            <Text style={styles.distance}>{formatDistance(route.distanceMeters)}</Text>
-          </View>
-          <Text style={styles.duration}>{formatDuration(route.durationSeconds)}</Text>
-        </View>
-        <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onStart}
-            style={styles.primaryButton}
-          >
-            <Icon
-              name={hasNavigated ? "Play" : "Route"}
-              size={17}
-              color={colors.primaryForeground}
-            />
-            <Text style={styles.primaryButtonText}>
-              {hasNavigated ? "Resume" : "Start"}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onEnd}
-            style={styles.secondaryButton}
-          >
-            <Text style={styles.secondaryButtonText}>End route</Text>
-          </Pressable>
-        </View>
-      </View>
+      <RoutePreview
+        route={route}
+        suggestedRoute={suggestedRoute}
+        timeSavedSeconds={timeSavedSeconds}
+        hasNavigated={hasNavigated}
+        onStart={onStart}
+        onEnd={onEnd}
+        onAcceptSuggestion={onAcceptSuggestion}
+        onRejectSuggestion={onRejectSuggestion}
+      />
     );
   }
 
@@ -100,62 +91,26 @@ export function RideNavigationPanel({
   return null;
 }
 
-function formatDistance(meters: number): string {
-  return meters >= 1000
-    ? `${(meters / 1000).toFixed(1)} km`
-    : `${Math.round(meters)} m`;
-}
-
-function formatDuration(seconds: number): string {
-  const minutes = Math.round(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  return hours > 0 ? `${hours} hr ${minutes % 60} min` : `${minutes} min`;
-}
-
 const styles = StyleSheet.create({
   guidance: { gap: spacing[2] },
   routePanel: {
     padding: spacing[4],
-    gap: spacing[3],
     borderRadius: radii.xl,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  summary: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-  },
-  eyebrow: {
-    color: colors.mutedForeground,
-    fontSize: fontSizes.xs,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-  },
-  distance: {
+  rideStatus: {
+    alignSelf: "flex-start",
     color: colors.foreground,
-    fontSize: fontSizes["2xl"],
-    fontWeight: "700",
+    fontSize: fontSizes.xs,
+    fontWeight: "600",
+    backgroundColor: colors.secondary,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[1],
+    borderRadius: radii.full,
   },
-  duration: { color: colors.mutedForeground, fontSize: fontSizes.base },
   actions: { flexDirection: "row", gap: spacing[2] },
-  primaryButton: {
-    minHeight: 48,
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing[2],
-    paddingHorizontal: spacing[4],
-    borderRadius: radii.lg,
-    backgroundColor: colors.primary,
-  },
-  primaryButtonText: {
-    color: colors.primaryForeground,
-    fontSize: fontSizes.base,
-    fontWeight: "700",
-  },
   secondaryButton: {
     minHeight: 48,
     flex: 1,

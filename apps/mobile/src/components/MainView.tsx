@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { spacing } from "../design/styles";
 import type { Session } from "../api/apiClient";
 import type { QueuedPoint } from "../interfaces/offline";
 import { MapboxNavigationDriver } from "../navigation/mapboxDriver";
 import { NavigationService, type CameraState, type Coordinate } from "../navigation/navigation";
-import type { NavigationState, Route } from "../navigation/types";
+import type { NavigationState } from "../navigation/types";
 import type { RoutePlan } from "../route/route";
+import { useNavigationRoute } from "../app/useNavigationRoute";
 import { ActionButtons } from "./ActionButtons";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { RideMap } from "./RideMap";
@@ -72,19 +74,32 @@ export function MainView({
     () => navigation?.getState() ?? { status: "idle", currentLegIndex: 0, currentStepIndex: 0, distanceToNextTurnMeters: 0, distanceRemainingMeters: 0, durationRemainingSeconds: 0 },
   );
   const [cameraState, setCameraState] = useState<CameraState>("overview");
-  const [plannedRoute, setPlannedRoute] = useState<Route | null>(
-    () => navigation?.getRoute() ?? null,
-  );
-  const [destination, setDestination] = useState<Coordinate | null>(null);
+  const [navigationPanelHeight, setNavigationPanelHeight] = useState(0);
   const [focusedCoordinate, setFocusedCoordinate] = useState<Coordinate | null>(null);
-  const [planPending, setPlanPending] = useState(false);
-  const [planning, setPlanning] = useState(false);
   const [navigationActive, setNavigationActive] = useState(
     () => navigation?.isNavigating() ?? false,
   );
   const [stopMode, setStopMode] = useState(false);
   const [hasNavigated, setHasNavigated] = useState(false);
   const [navigationMessage, setNavigationMessage] = useState("");
+  const locate = useCallback(
+    () => onLocate().catch((error: unknown) => {
+      setNavigationMessage(errorMessage(error, "Could not get your location."));
+      return false;
+    }),
+    [onLocate],
+  );
+  const {
+    route: plannedRoute,
+    suggestion: suggestedRoute,
+    timeSavedSeconds,
+    destination,
+    planning,
+    selectDestination,
+    acceptSuggestion,
+    rejectSuggestion,
+    clearRoute: clearPlannedRoute,
+  } = useNavigationRoute({ navigation, position, locate, onMessage: setNavigationMessage });
 
   useEffect(() => {
     if (!navigation) return;
@@ -95,46 +110,12 @@ export function MainView({
       if (navigation.getRoute()) navigation.stopNavigation();
     };
   }, [navigation]);
-  useEffect(() => {
-    if (!planPending || !destination || !position) return;
-    setPlanPending(false);
-    setPlanning(true);
-    setNavigationMessage("");
-    if (!navigation) {
-      setPlanning(false);
-      setNavigationMessage("Navigation is unavailable.");
-      return;
-    }
-    void navigation
-      .planRoute([position.lng, position.lat], destination)
-      .then(setPlannedRoute)
-      .catch((error: unknown) => {
-        setNavigationMessage(errorMessage(error, "Could not plan this route."));
-      })
-      .finally(() => setPlanning(false));
-  }, [destination, navigation, planPending, position]);
-
-  const locate = () =>
-    onLocate().catch((error: unknown) => {
-      setNavigationMessage(errorMessage(error, "Could not get your location."));
-      return false;
-    });
-
-  const selectDestination = (coordinate: Coordinate) => {
-    if (navigation?.getRoute()) navigation.stopNavigation();
-    setPlannedRoute(null);
-    setDestination(coordinate);
-    setPlanPending(true);
-    setHasNavigated(false);
-    setNavigationMessage(position ? "Planning route to destination…" : "Finding your location to plan the route…");
-    if (!position) locate();
-  };
-
   const startNavigation = () => {
     setNavigationMessage("");
     void navigation
       ?.startNavigation()
       .then(() => {
+        setNavigationPanelHeight(0);
         setNavigationActive(true);
         setHasNavigated(true);
       })
@@ -150,14 +131,12 @@ export function MainView({
   };
 
   const clearRoute = () => {
-    navigation?.stopNavigation();
+    clearPlannedRoute();
     setNavigationActive(false);
-    setPlannedRoute(null);
-    setDestination(null);
     setHasNavigated(false);
-    setPlanPending(false);
-    setNavigationMessage("");
   };
+  const navigationControlsTop =
+    spacing[2] + (navigationPanelHeight || 240) + spacing[2];
 
   return (
     <View style={mainViewStyles.root}>
@@ -178,6 +157,7 @@ export function MainView({
             destination={destination}
             navigationActive={navigationActive}
             cameraState={cameraState}
+            navigationControlsTop={navigationControlsTop}
             focusedCoordinate={focusedCoordinate}
             stopMode={stopMode}
             onLocate={locate}
@@ -187,13 +167,21 @@ export function MainView({
               onAddStop({ lat: coordinate.lat, lng: coordinate.lng, type: "custom", label: "Stop" });
               setStopMode(false);
             }}
-            onSearchResultPress={selectDestination}
+            onSearchResultPress={(coordinate) => {
+              selectDestination(coordinate);
+              setNavigationActive(false);
+              setHasNavigated(false);
+            }}
           />
         </ErrorBoundary>
 
-        <View style={[mainViewStyles.rideBanner, { top: 72 }]}>
-          <Text style={mainViewStyles.rideBannerText}>Ride active · {members.length} rider{members.length !== 1 ? "s" : ""}</Text>
-        </View>
+        {!navigationActive && (
+          <View style={[mainViewStyles.rideBanner, { top: 72 }]}>
+            <Text style={mainViewStyles.rideBannerText}>
+              Ride active · {members.length} rider{members.length !== 1 ? "s" : ""}
+            </Text>
+          </View>
+        )}
 
         <RideMapChrome
           position={position}
@@ -203,6 +191,8 @@ export function MainView({
           packStatus={packStatus}
           error={error}
           accessToken={accessToken}
+          navigationActive={navigationActive}
+          navigationControlsTop={navigationControlsTop}
           onAddStop={onAddStop}
           onSelectStop={(stop) => setFocusedCoordinate([stop.lng, stop.lat])}
           onToggleStopMode={() => setStopMode((prev) => !prev)}
@@ -214,19 +204,25 @@ export function MainView({
             style={[
               navigationActive ? mainViewStyles.guidance : mainViewStyles.routePanel,
               navigationActive
-                ? { top: 64 }
+                ? null
                 : { bottom: 258 + insets.bottom },
             ]}
+            onLayout={(event) => setNavigationPanelHeight(event.nativeEvent.layout.height)}
           >
             <RideNavigationPanel
               state={navigationState}
               active={navigationActive}
               route={plannedRoute}
+              suggestedRoute={suggestedRoute}
+              timeSavedSeconds={timeSavedSeconds}
+              riderCount={members.length}
               planning={planning}
               hasNavigated={hasNavigated}
               onStart={startNavigation}
               onExit={exitNavigation}
               onEnd={clearRoute}
+              onAcceptSuggestion={acceptSuggestion}
+              onRejectSuggestion={rejectSuggestion}
             />
           </View>
         )}

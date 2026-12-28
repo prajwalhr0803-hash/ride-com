@@ -7,7 +7,28 @@ import type { Route } from "../navigation/types";
 const { setCameraMock } = vi.hoisted(() => ({ setCameraMock: vi.fn() }));
 
 vi.mock("react-native", () => ({
-  View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  View: ({
+    children,
+    testID,
+    style,
+  }: {
+    children?: ReactNode;
+    testID?: string;
+    style?: unknown;
+  }) => (
+    <div
+      data-testid={testID}
+      data-top={String(
+        Array.isArray(style)
+          ? style.find((item) => typeof item === "object" && item !== null && "top" in item)?.top
+          : typeof style === "object" && style !== null && "top" in style
+            ? style.top
+            : undefined,
+      )}
+    >
+      {children}
+    </div>
+  ),
   Pressable: ({
     children,
     accessibilityLabel,
@@ -64,12 +85,15 @@ vi.mock("@rnmapbox/navigation", () => ({
   NAVIGATION_MAP_VIEW_IMPL: "navigation",
   NavigationViewport: ({
     routeLineStyle,
+    padding,
   }: {
     routeLineStyle: { color: string };
+    padding: { top: number };
   }) => (
     <span
       data-testid="navigation-viewport"
       data-route-color={routeLineStyle.color}
+      data-top-padding={padding.top}
     />
   ),
 }));
@@ -118,6 +142,7 @@ function mapWithRoute(
       destination={null}
       navigationActive={false}
       cameraState="overview"
+      navigationControlsTop={0}
       focusedCoordinate={null}
       stopMode={false}
       onLocate={vi.fn(async () => false)}
@@ -149,8 +174,14 @@ it("offers north-up and follow-direction controls during guidance", () => {
   const onRecenter = vi.fn();
   const controls = { navigationActive: true, onAlignNorth, onRecenter };
   const view = render(
-    mapWithRoute(route, { ...controls, cameraState: "following" }),
+    mapWithRoute(route, {
+      ...controls,
+      cameraState: "following",
+      navigationControlsTop: 220,
+    }),
   );
+  expect(screen.getByTestId("navigation-viewport").getAttribute("data-top-padding")).toBe("220");
+  expect(screen.getByTestId("navigation-camera-controls").getAttribute("data-top")).toBe("272");
   fireEvent.click(screen.getByRole("button", { name: "Align map north" }));
   expect(onAlignNorth).toHaveBeenCalledOnce();
   expect(setCameraMock).toHaveBeenCalledWith({

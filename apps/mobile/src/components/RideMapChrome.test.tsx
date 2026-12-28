@@ -34,6 +34,7 @@ vi.mock("react-native", () => ({
     <div
       data-top={String(getStyleValue(style, "top"))}
       data-gap={String(getStyleValue(style, "gap"))}
+      data-direction={String(getStyleValue(style, "flexDirection"))}
     >
       {children}
     </div>
@@ -138,5 +139,26 @@ describe("RideMapChrome", () => {
     expect(Number(addStop.parentElement?.getAttribute("data-gap"))).toBeGreaterThan(0);
     fireEvent.click(addStop);
     expect(onToggleStopMode).toHaveBeenCalledOnce();
+  });
+
+  it("places stop controls below active guidance", () => {
+    render(
+      <RideMapChrome
+        position={position}
+        routePlan={emptyRoutePlan}
+        queueCount={0}
+        actionStatus=""
+        packStatus=""
+        navigationActive
+        navigationControlsTop={260}
+        onAddStop={vi.fn()}
+        onSelectStop={vi.fn()}
+        onToggleStopMode={vi.fn()}
+        stopMode={false}
+      />,
+    );
+    const controls = screen.getByRole("button", { name: "Add stop" }).parentElement;
+    expect(controls?.getAttribute("data-top")).toBe("260");
+    expect(controls?.getAttribute("data-direction")).toBe("row");
   });
 });

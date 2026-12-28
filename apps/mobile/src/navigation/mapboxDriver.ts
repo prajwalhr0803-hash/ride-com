@@ -4,7 +4,7 @@ import Navigation, {
   type RouteRequestOptions,
 } from "@rnmapbox/navigation";
 import type { CameraState, RouteProgressCallback, NavigationDriver, Coordinate } from "./navigation";
-import type { NavigationState, Route, TurnDirection, TurnInstruction } from "./types";
+import type { NavigationState, Route, RouteChoices, TurnDirection, TurnInstruction } from "./types";
 
 export type MapboxNavigationApi = Pick<
   typeof Navigation,
@@ -49,22 +49,29 @@ export class MapboxNavigationDriver implements NavigationDriver {
     if (this.tokenReady) api.setAccessToken(accessToken);
   }
 
-  async requestRoute(origin: Coordinate, destination: Coordinate): Promise<Route> {
+  async requestRoutes(origin: Coordinate, destination: Coordinate): Promise<RouteChoices> {
     if (!this.tokenReady) {
       throw new Error("Set EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN to plan a route.");
     }
     const options: RouteRequestOptions = {
       waypoints: [origin, destination],
       profile: "driving",
-      alternatives: false,
+      alternatives: true,
       language: "en",
       units: "metric",
     };
     const response = await this.api.requestRoutes(options);
-    response.alternatives.forEach((route) => route.release());
-    const route = fromNativeRoute(`ride-route-${++this.routeSequence}`, response.main);
-    this.nativeRoutes.set(route.id, response.main);
-    return route;
+    const primary = fromNativeRoute(`ride-route-${++this.routeSequence}`, response.main);
+    this.nativeRoutes.set(primary.id, response.main);
+    const alternatives = response.alternatives.map((nativeRoute) => {
+      const alternative = fromNativeRoute(
+        `ride-route-${++this.routeSequence}`,
+        nativeRoute,
+      );
+      this.nativeRoutes.set(alternative.id, nativeRoute);
+      return alternative;
+    });
+    return { primary, alternatives };
   }
 
   async startNavigation(route: Route): Promise<void> {
@@ -150,6 +157,7 @@ function fromNativeRoute(id: string, route: NativeRoute): Route {
       durationSeconds: leg.expectedTravelTime,
       steps: leg.steps.map((step) => ({
         type: turnDirection(step.maneuverType, step.maneuverModifier),
+        maneuverType: step.maneuverType,
         instruction: step.instruction,
         distanceMeters: step.distance,
         durationSeconds: step.expectedTravelTime,

@@ -17,6 +17,7 @@ vi.mock("../components/Icon", () => ({
 
 afterEach(() => {
   vi.clearAllMocks();
+  vi.useRealTimers();
 });
 
 function idleState(): NavigationState {
@@ -59,6 +60,8 @@ describe("NavigationView", () => {
   });
 
   it("renders turn instruction and distance when navigating", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 1, 18, 0));
     const state: NavigationState = {
       ...idleState(),
       status: "navigating",
@@ -77,7 +80,8 @@ describe("NavigationView", () => {
     expect(screen.getByText("500 m")).toBeTruthy();
     expect(screen.getByText("Turn left onto Main St")).toBeTruthy();
     expect(screen.getByText("Main St")).toBeTruthy();
-    expect(screen.getByText("5 km • 4 min")).toBeTruthy();
+    expect(screen.getByText("ETA 6:04 PM")).toBeTruthy();
+    expect(screen.getByText("4.5 km remaining · 4 min")).toBeTruthy();
   });
 
   it("renders distance in km when over 1000m", () => {
@@ -99,5 +103,47 @@ describe("NavigationView", () => {
     expect(screen.getByText("1.5 km")).toBeTruthy();
     expect(screen.getByText("Turn right onto Oak Ave")).toBeTruthy();
     expect(screen.getByTestId("icon-TurnRight")).toBeTruthy();
+  });
+
+  it("replaces compass directions with clear maneuvers and shows route savings", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 1, 18, 0));
+    const state: NavigationState = {
+      ...idleState(),
+      status: "navigating",
+      distanceToNextTurnMeters: 500,
+      distanceRemainingMeters: 4500,
+      durationRemainingSeconds: 3600,
+      nextTurn: {
+        type: "depart",
+        maneuverType: "depart",
+        instruction: "Drive east on Main St",
+        distanceMeters: 500,
+        durationSeconds: 30,
+      },
+    };
+
+    render(<NavigationView state={state} timeSavedSeconds={300} />);
+
+    expect(screen.getByText("Continue straight")).toBeTruthy();
+    expect(screen.queryByText("Drive east on Main St")).toBeNull();
+    expect(screen.getByText("ETA 7:00 PM")).toBeTruthy();
+    expect(screen.getByText("Saves 5 min")).toBeTruthy();
+  });
+
+  it("preserves fork and service-road guidance", () => {
+    const state: NavigationState = {
+      ...idleState(),
+      status: "navigating",
+      nextTurn: {
+        type: "left",
+        maneuverType: "fork",
+        instruction: "Take the left fork onto Service Road",
+        distanceMeters: 300,
+        durationSeconds: 20,
+      },
+    };
+    render(<NavigationView state={state} />);
+    expect(screen.getByText("Take the left fork onto Service Road")).toBeTruthy();
   });
 });
