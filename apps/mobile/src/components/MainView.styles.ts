@@ -3,6 +3,8 @@ import { colors, fontSizes, radii, spacing } from "../design/styles";
 
 export const mainViewStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
+  systemBarArea: { flexShrink: 0, backgroundColor: colors.background },
+  content: { flex: 1, position: "relative" },
   rideBanner: {
     position: "absolute",
     left: spacing[4],

@@ -47,9 +47,9 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
+      <StatusBar style="light" />
       {!session && (
         <View style={styles.screen}>
-          <StatusBar style="light" />
           <LoginView
             onGoogleLogin={() => void promptAsync()}
             googleReady={ready}
@@ -60,7 +60,6 @@ export default function App() {
       )}
       {viewingProfile && (
         <View style={styles.screen}>
-          <StatusBar style="light" />
           <ProfileView
             userName={persistedSession?.userName ?? session?.user.name ?? ""}
             email={persistedSession?.email ?? null}
@@ -83,7 +82,6 @@ export default function App() {
       )}
       {!viewingProfile && session && !rideId && (
         <View style={styles.screen}>
-          <StatusBar style="light" />
           <RideSetupView
             userName={session.user.name}
             onCreateRide={handleCreateRide}

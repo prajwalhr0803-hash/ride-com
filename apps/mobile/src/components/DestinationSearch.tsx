@@ -1,5 +1,4 @@
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fontSizes, radii, spacing } from "../design/styles";
 import { Icon } from "./Icon";
 import type { Coordinate } from "../navigation/navigation";
@@ -23,10 +22,9 @@ export function DestinationSearch({
   onClose,
 }: DestinationSearchProps) {
   const { results, loading, complete, error, retry } = usePlaceSearch(accessToken, query);
-  const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.root, { top: insets.top + spacing[2] }]}>
+    <View style={[styles.root, { top: spacing[2] }]}>
       <View style={styles.searchContainer}>
         <TextInput
           style={styles.searchInput}

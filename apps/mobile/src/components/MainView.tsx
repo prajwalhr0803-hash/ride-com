@@ -158,90 +158,87 @@ export function MainView({
   };
 
   return (
-    <>
-      {sosEvent && (
-        <SOSToast
-          sosEvent={sosEvent}
-          onDismiss={() => {
-            // SOS toast dismissed
-          }}
-        />
-      )}
-      <View style={mainViewStyles.root}>
-      <ErrorBoundary fallback="Map view unavailable on this device.">
-        <RideMap
-          accessToken={accessToken}
-          position={position}
-          members={members}
-          route={plannedRoute}
-          destination={destination}
-          navigationActive={navigationActive}
-          focusedCoordinate={focusedCoordinate}
-          stopMode={stopMode}
-          onLocate={locate}
-          onRecenter={() => navigation?.setCameraState("following")}
-          onAddStop={(coordinate) => {
-            onAddStop({ lat: coordinate.lat, lng: coordinate.lng, type: "custom", label: "Stop" });
-            setStopMode(false);
-          }}
-          onSearchResultPress={selectDestination}
-        />
-      </ErrorBoundary>
-
-      <View style={[mainViewStyles.rideBanner, { top: insets.top + 72 }]}>
-        <Text style={mainViewStyles.rideBannerText}>Ride active · {members.length} rider{members.length !== 1 ? "s" : ""}</Text>
-      </View>
-
-      <RideMapChrome
-        position={position}
-        routePlan={route}
-        queueCount={queueCount}
-        actionStatus={actionStatus}
-        packStatus={packStatus}
-        error={error}
-        accessToken={accessToken}
-        onAddStop={onAddStop}
-        onSelectStop={(stop) =>
-          setFocusedCoordinate([stop.lng, stop.lat])
-        }
-        onToggleStopMode={() => setStopMode((prev) => !prev)}
-        stopMode={stopMode}
+    <View style={mainViewStyles.root}>
+      <View
+        testID="main-view-system-bar-area"
+        style={[mainViewStyles.systemBarArea, { height: insets.top }]}
       />
-
-      {(navigationActive || plannedRoute || planning) && (
-        <View
-          style={[
-            navigationActive ? mainViewStyles.guidance : mainViewStyles.routePanel,
-            navigationActive
-              ? { top: insets.top + 64 }
-              : { bottom: 258 + insets.bottom },
-          ]}
-        >
-          <RideNavigationPanel
-            state={navigationState}
-            active={navigationActive}
+      <View testID="main-view-content" style={mainViewStyles.content}>
+        {sosEvent && (
+          <SOSToast sosEvent={sosEvent} onDismiss={() => undefined} />
+        )}
+        <ErrorBoundary fallback="Map view unavailable on this device.">
+          <RideMap
+            accessToken={accessToken}
+            position={position}
+            members={members}
             route={plannedRoute}
-            planning={planning}
-            hasNavigated={hasNavigated}
-            onStart={startNavigation}
-            onExit={exitNavigation}
-            onEnd={clearRoute}
+            destination={destination}
+            navigationActive={navigationActive}
+            focusedCoordinate={focusedCoordinate}
+            stopMode={stopMode}
+            onLocate={locate}
+            onRecenter={() => navigation?.setCameraState("following")}
+            onAddStop={(coordinate) => {
+              onAddStop({ lat: coordinate.lat, lng: coordinate.lng, type: "custom", label: "Stop" });
+              setStopMode(false);
+            }}
+            onSearchResultPress={selectDestination}
           />
-        </View>
-      )}
+        </ErrorBoundary>
 
-      {navigationMessage && (
-        <Text style={[mainViewStyles.navigationMessage, { bottom: 220 + insets.bottom }]}>
-          {navigationMessage}
-        </Text>
-      )}
-      <ActionButtons
-        onSos={onSos}
-        onPullover={onPullover}
-        onDownloadOffline={onDownloadOffline}
-      />
+        <View style={[mainViewStyles.rideBanner, { top: 72 }]}>
+          <Text style={mainViewStyles.rideBannerText}>Ride active · {members.length} rider{members.length !== 1 ? "s" : ""}</Text>
+        </View>
+
+        <RideMapChrome
+          position={position}
+          routePlan={route}
+          queueCount={queueCount}
+          actionStatus={actionStatus}
+          packStatus={packStatus}
+          error={error}
+          accessToken={accessToken}
+          onAddStop={onAddStop}
+          onSelectStop={(stop) => setFocusedCoordinate([stop.lng, stop.lat])}
+          onToggleStopMode={() => setStopMode((prev) => !prev)}
+          stopMode={stopMode}
+        />
+
+        {(navigationActive || plannedRoute || planning) && (
+          <View
+            style={[
+              navigationActive ? mainViewStyles.guidance : mainViewStyles.routePanel,
+              navigationActive
+                ? { top: 64 }
+                : { bottom: 258 + insets.bottom },
+            ]}
+          >
+            <RideNavigationPanel
+              state={navigationState}
+              active={navigationActive}
+              route={plannedRoute}
+              planning={planning}
+              hasNavigated={hasNavigated}
+              onStart={startNavigation}
+              onExit={exitNavigation}
+              onEnd={clearRoute}
+            />
+          </View>
+        )}
+
+        {navigationMessage && (
+          <Text style={[mainViewStyles.navigationMessage, { bottom: 220 + insets.bottom }]}>
+            {navigationMessage}
+          </Text>
+        )}
+        <ActionButtons
+          onSos={onSos}
+          onPullover={onPullover}
+          onDownloadOffline={onDownloadOffline}
+        />
       </View>
-    </>
+    </View>
   );
 }
 function errorMessage(error: unknown, fallback: string): string {

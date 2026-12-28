@@ -42,7 +42,7 @@ export function RideMapChrome({
 
   return (
     <View pointerEvents="box-none" style={styles.root}>
-      <View style={[styles.mapControls, { top: insets.top + spacing[2] }]}>
+      <View style={[styles.mapControls, { top: spacing[2] }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={stopMode ? "Stop adding stops" : "Add stop"}

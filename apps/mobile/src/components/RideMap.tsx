@@ -6,7 +6,6 @@ import {
   NAVIGATION_MAP_VIEW_IMPL,
   NavigationViewport,
 } from "@rnmapbox/navigation";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing } from "../design/styles";
 import type { QueuedPoint } from "../interfaces/offline";
 import type { Coordinate } from "../navigation/navigation";
@@ -52,7 +51,6 @@ export function RideMap({
   onAddStop,
   onSearchResultPress,
 }: RideMapProps) {
-  const insets = useSafeAreaInsets();
   const camera = useRef<ComponentRef<typeof Mapbox.Camera>>(null);
   const [waitingForPosition, setWaitingForPosition] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -128,7 +126,7 @@ export function RideMap({
       <Mapbox.MapView
         style={rideMapStyles.map}
         styleURL={Mapbox.StyleURL.Dark}
-        mapViewImpl={route ? NAVIGATION_MAP_VIEW_IMPL : undefined}
+        mapViewImpl={NAVIGATION_MAP_VIEW_IMPL}
         onLongPress={(feature) => {
           const [longitude, latitude] = feature.geometry.coordinates;
           if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return;
@@ -143,16 +141,15 @@ export function RideMap({
           ref={camera}
           defaultSettings={{ centerCoordinate: center, zoomLevel: 14 }}
         />
-        {route && (
-          <NavigationViewport
-            padding={{ top: insets.top + 88, right: 24, bottom: 220, left: 24 }}
-            routeLineStyle={{
-              color: colors.primary,
-              casingColor: colors.primaryForeground,
-              alternativeColor: colors.mutedForeground,
-            }}
-          />
-        )}
+        <NavigationViewport
+          padding={{ top: 88, right: 24, bottom: 220, left: 24 }}
+          routeLineStyle={{
+            color: colors.primary,
+            casingColor: colors.primaryForeground,
+            alternativeColor: colors.mutedForeground,
+            traveledColor: colors.primary,
+          }}
+        />
         {members.map((member) => (
           <Mapbox.PointAnnotation
             key={member.userId}
@@ -192,7 +189,7 @@ export function RideMap({
         }
         accessibilityState={{ busy: waitingForPosition }}
         onPress={recenter}
-        style={[rideMapStyles.recenterButton, { top: insets.top + spacing[2] + 104 }]}
+        style={[rideMapStyles.recenterButton, { top: spacing[2] + 104 }]}
       >
         <Icon name="Crosshair" size={22} color={colors.foreground} />
       </Pressable>
