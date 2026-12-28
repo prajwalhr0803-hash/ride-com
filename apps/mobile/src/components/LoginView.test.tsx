@@ -29,18 +29,18 @@ describe("LoginView", () => {
   it("starts Google sign-in on tap", () => {
     const onGoogleLogin = vi.fn();
     render(<LoginView onGoogleLogin={onGoogleLogin} googleReady />);
-    fireEvent.click(screen.getByText("Sign in with Google"));
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
     expect(onGoogleLogin).toHaveBeenCalledTimes(1);
   });
 
   it("disables the button and explains when not configured", () => {
     render(<LoginView onGoogleLogin={vi.fn()} googleReady={false} />);
     const button = screen
-      .getByText("Sign in with Google")
+      .getByRole("button", { name: "Continue with Google" })
       .closest("button") as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(screen.getByText(/not configured/)).toBeTruthy();
-    expect(screen.getByText(/mobile \.env file/)).toBeTruthy();
+    expect(screen.getByText(/mobile\/.env/)).toBeTruthy();
   });
 
   it("shows busy state and errors", () => {

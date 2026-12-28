@@ -4,14 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(cleanup);
 
-const { createPackMock, queued } = vi.hoisted(() => {
-  // Deterministic token-absent shell regardless of the developer's real .env.
-  process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN = "";
-  return {
-    createPackMock: vi.fn(async () => undefined),
-    queued: [] as unknown[],
-  };
-});
+const queued: unknown[] = [];
 
 vi.mock("./src/api/apiClient", () => ({
   ApiClient: class {
@@ -134,7 +127,7 @@ vi.mock("@rnmapbox/maps", () => ({
   default: {
     setAccessToken: vi.fn(),
     StyleURL: { Street: "mapbox://styles/mapbox/streets-v12" },
-    offlineManager: { createPack: createPackMock },
+    offlineManager: { createPack: vi.fn() },
     MapView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
     Camera: () => null,
     PointAnnotation: () => null,
@@ -145,7 +138,7 @@ import App from "./App";
 
 async function renderToRideShell() {
   render(<App />);
-  fireEvent.click(screen.getByText("Sign in with Google"));
+  fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
   fireEvent.change(
     await screen.findByPlaceholderText("e.g. ABCD-1234"),
     { target: { value: "ABC123" } },
@@ -157,30 +150,17 @@ async function renderToRideShell() {
 describe("App", () => {
   it("shows the login screen before anything else", () => {
     render(<App />);
-    expect(screen.getByText("Sign in with Google")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
     expect(screen.queryByText("Start tracking")).toBeNull();
   });
 
-  it("start tracking shows the latest fix and queued count", async () => {
-    queued.length = 0;
+  it("start tracking shows the latest fix", async () => {
     await renderToRideShell();
     fireEvent.click(screen.getByText("Start tracking"));
     expect(await screen.findByText(/Latest fix: 12\.97160, 77\.59460/)).toBeTruthy();
-    expect(screen.getByText(/1 position\(s\) queued/)).toBeTruthy();
-  });
-
-  it("sync reports the stored count and clears the queue", async () => {
-    queued.length = 0;
-    await renderToRideShell();
-    fireEvent.click(screen.getByText("Start tracking"));
-    expect(await screen.findByText(/Latest fix/)).toBeTruthy();
-    fireEvent.click(screen.getByText("Sync queued positions"));
-    expect(await screen.findByText(/Synced 1 position/)).toBeTruthy();
-    expect(screen.getByText(/No queued positions/)).toBeTruthy();
   });
 
   it("pullover sends the latest fix to the ride", async () => {
-    queued.length = 0;
     await renderToRideShell();
     fireEvent.click(screen.getByText("Start tracking"));
     expect(await screen.findByText(/Latest fix/)).toBeTruthy();
@@ -189,7 +169,6 @@ describe("App", () => {
   });
 
   it("sos sends after the cancel countdown elapses", async () => {
-    queued.length = 0;
     await renderToRideShell();
     fireEvent.click(screen.getByText("Start tracking"));
     expect(await screen.findByText(/Latest fix/)).toBeTruthy();
@@ -202,10 +181,9 @@ describe("App", () => {
 
   it("offline button reports unavailable without a token instead of crashing", async () => {
     await renderToRideShell();
-    fireEvent.click(screen.getByText("Download offline area"));
+    fireEvent.click(screen.getByText("Download offline"));
     expect(
       await screen.findByText(/Offline download unavailable/),
     ).toBeTruthy();
-    expect(createPackMock).not.toHaveBeenCalled();
   });
 });

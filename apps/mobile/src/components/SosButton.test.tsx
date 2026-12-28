@@ -8,6 +8,7 @@ afterEach(() => {
 });
 
 vi.mock("react-native", () => ({
+  View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
   TouchableOpacity: ({
     children,
