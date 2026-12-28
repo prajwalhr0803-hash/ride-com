@@ -9,7 +9,10 @@ interface DestinationSearchProps {
   query: string;
   onQueryChange: (query: string) => void;
   onResultPress: (coordinate: Coordinate) => void;
+  onAddStop?: (coordinate: Coordinate, label: string) => void;
   onClose: () => void;
+  stopMode?: boolean;
+  onToggleStopMode?: () => void;
 }
 
 /** Destination search bar + results overlay, always visible above the map
@@ -19,7 +22,10 @@ export function DestinationSearch({
   query,
   onQueryChange,
   onResultPress,
+  onAddStop,
   onClose,
+  stopMode = false,
+  onToggleStopMode,
 }: DestinationSearchProps) {
   const { results, loading, complete, error, retry } = usePlaceSearch(accessToken, query);
 
@@ -39,10 +45,11 @@ export function DestinationSearch({
           />
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Pin location"
+            accessibilityLabel={stopMode ? "Stop adding stops" : "Add stop"}
             style={styles.pinInside}
+            onPress={onToggleStopMode}
           >
-            <Icon name="MapPin" size={20} color={colors.primary} />
+            <Icon name={stopMode ? "Close" : "MapPin"} size={20} color={stopMode ? colors.destructiveForeground : colors.primary} />
           </TouchableOpacity>
         </View>
         <TouchableOpacity
@@ -66,6 +73,11 @@ export function DestinationSearch({
               accessibilityRole="button"
               accessibilityLabel={`Go to ${result.label}`}
               onPress={() => {
+                if (onAddStop) {
+                  onAddStop(result.coordinate, result.label);
+                  onClose();
+                  return;
+                }
                 onResultPress(result.coordinate);
                 onClose();
               }}
@@ -124,9 +136,10 @@ const styles = StyleSheet.create({
   },
   pinInside: {
     position: "absolute",
-    right: spacing[3],
+    right: spacing[2],
+    top: spacing[1],
+    bottom: spacing[1],
     width: 44,
-    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },

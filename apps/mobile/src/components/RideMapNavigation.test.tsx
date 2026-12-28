@@ -1,10 +1,14 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { colors } from "../design/styles";
 import type { Route } from "../navigation/types";
 
 const { setCameraMock } = vi.hoisted(() => ({ setCameraMock: vi.fn() }));
+
+function isObject(item: unknown): item is Record<string, unknown> {
+  return item !== null && Object.prototype.toString.call(item) === "[object Object]";
+}
 
 vi.mock("react-native", () => ({
   View: ({
@@ -20,8 +24,8 @@ vi.mock("react-native", () => ({
       data-testid={testID}
       data-top={String(
         Array.isArray(style)
-          ? style.find((item) => typeof item === "object" && item !== null && "top" in item)?.top
-          : typeof style === "object" && style !== null && "top" in style
+          ? style.find((item) => isObject(item) && "top" in item)?.top
+          : isObject(style) && "top" in style
             ? style.top
             : undefined,
       )}
@@ -107,8 +111,11 @@ vi.mock("../utils/usePlaceSearch", () => ({
   }),
 }));
 vi.mock("./Icon", () => ({ Icon: () => null }));
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
 
-import { RideMap } from "./RideMap";
+import { RideMap, type RideMapProps } from "./RideMap";
 
 afterEach(() => {
   cleanup();
@@ -131,7 +138,7 @@ const route: Route = {
 
 function mapWithRoute(
   routeValue: Route | null,
-  overrides: Partial<ComponentProps<typeof RideMap>> = {},
+  overrides: Partial<RideMapProps> = {},
 ) {
   return (
     <RideMap
@@ -169,7 +176,7 @@ it("keeps the highlighted navigation viewport mounted while clearing a route", (
   expect(screen.getByTestId("navigation-viewport").parentElement).toBe(map);
 });
 
-it("offers north-up and follow-direction controls during guidance", () => {
+it("toggles between north-up and follow heading during guidance", () => {
   const onAlignNorth = vi.fn();
   const onRecenter = vi.fn();
   const controls = { navigationActive: true, onAlignNorth, onRecenter };
@@ -182,17 +189,13 @@ it("offers north-up and follow-direction controls during guidance", () => {
   );
   expect(screen.getByTestId("navigation-viewport").getAttribute("data-top-padding")).toBe("220");
   expect(screen.getByTestId("navigation-camera-controls").getAttribute("data-top")).toBe("272");
-  fireEvent.click(screen.getByRole("button", { name: "Align map north" }));
-  expect(onAlignNorth).toHaveBeenCalledOnce();
-  expect(setCameraMock).toHaveBeenCalledWith({
-    centerCoordinate: [77.5946, 12.9716],
-    heading: 0,
-    pitch: 0,
-    animationDuration: 450,
-  });
-  expect(screen.queryByRole("button", { name: "Follow my direction" })).toBeNull();
 
+  // Follow mode: single toggle shows "Follow device heading", switches to north on press
+  fireEvent.click(screen.getByRole("button", { name: "Follow device heading" }));
+  expect(onAlignNorth).toHaveBeenCalledOnce();
+
+  // North mode: toggle shows "Align map north", switches to follow on press
   view.rerender(mapWithRoute(route, { ...controls, cameraState: "idle" }));
-  fireEvent.click(screen.getByRole("button", { name: "Follow my direction" }));
+  fireEvent.click(screen.getByRole("button", { name: "Align map north" }));
   expect(onRecenter).toHaveBeenCalledOnce();
 });

@@ -13,7 +13,6 @@ import { locateRide, toggleRideTracking } from "../utils/rideLocationActions";
 import { useLiveTracking } from "./useLiveTracking";
 import { clearSession, getStoredSession, initSessionStore, saveSession, type StoredSession } from "../auth/sessionStore";
 
-const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN ?? "";
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
 const FALLBACK_POINT = { lat: 12.9716, lng: 77.5946 };
 type RouteStopInput = { lat: number; lng: number; type: string; label?: string };
@@ -149,9 +148,10 @@ export function useApp(): UseAppReturn {
   };
   const handleDownloadOffline = async () => {
     const anchor = latestPoint ?? FALLBACK_POINT;
+    const token = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN ?? "";
     try {
       setPackStatus("Downloading offline area…");
-      await downloadCorridorPack("ride-corridor", corridorBounds([anchor]), MAPBOX_ACCESS_TOKEN, (p) => setPackStatus(`Downloading offline area… ${p}%`));
+      await downloadCorridorPack("ride-corridor", corridorBounds([anchor]), token, (p) => setPackStatus(`Downloading offline area… ${p}%`));
       setPackStatus("Offline area ready — map works without network in this area.");
     } catch { setPackStatus("Offline download unavailable (token or network)."); }
   };

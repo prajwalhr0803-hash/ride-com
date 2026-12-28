@@ -92,8 +92,6 @@ describe("RideMapChrome", () => {
         packStatus=""
         onAddStop={vi.fn()}
         onSelectStop={vi.fn()}
-        onToggleStopMode={vi.fn()}
-        stopMode={false}
       />,
     );
     expect(screen.getByText("Sending SOS…")).toBeTruthy();
@@ -110,35 +108,10 @@ describe("RideMapChrome", () => {
         packStatus=""
         onAddStop={vi.fn()}
         onSelectStop={vi.fn()}
-        onToggleStopMode={vi.fn()}
-        stopMode={false}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Open route stops list" }));
     expect(screen.getByText("Route stops panel")).toBeTruthy();
-  });
-
-  it("toggles map stop selection mode", () => {
-    const onToggleStopMode = vi.fn();
-    render(
-      <RideMapChrome
-        position={position}
-        routePlan={emptyRoutePlan}
-        queueCount={0}
-        actionStatus=""
-        packStatus=""
-        onAddStop={vi.fn()}
-        onSelectStop={vi.fn()}
-        onToggleStopMode={onToggleStopMode}
-        stopMode={false}
-      />,
-    );
-    const addStop = screen.getByRole("button", { name: "Add stop" });
-    const stops = screen.getByRole("button", { name: "Open route stops list" });
-    expect(addStop.parentElement).toBe(stops.parentElement);
-    expect(Number(addStop.parentElement?.getAttribute("data-gap"))).toBeGreaterThan(0);
-    fireEvent.click(addStop);
-    expect(onToggleStopMode).toHaveBeenCalledOnce();
   });
 
   it("places stop controls below active guidance", () => {
@@ -153,11 +126,9 @@ describe("RideMapChrome", () => {
         navigationControlsTop={260}
         onAddStop={vi.fn()}
         onSelectStop={vi.fn()}
-        onToggleStopMode={vi.fn()}
-        stopMode={false}
       />,
     );
-    const controls = screen.getByRole("button", { name: "Add stop" }).parentElement;
+    const controls = screen.getByRole("button", { name: "Open route stops list" }).parentElement;
     expect(controls?.getAttribute("data-top")).toBe("260");
     expect(controls?.getAttribute("data-direction")).toBe("row");
   });
