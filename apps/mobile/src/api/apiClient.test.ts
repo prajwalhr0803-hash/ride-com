@@ -91,6 +91,42 @@ describe("ApiClient", () => {
     expect(url).toBe("http://api.test/rides/ride-1/sos");
   });
 
+  it("listStops GETs the ride's stops with bearer token", async () => {
+    const stops = [
+      { id: "s1", rideId: "ride-1", placeId: null, type: "fuel", lat: 1, lng: 2, addedBy: "u1", createdAt: 1000 },
+    ];
+    const fetchFn = mockFetch(stops);
+    const client = new ApiClient("http://api.test", fetchFn);
+
+    const out = await client.listStops("tok", "ride-1");
+
+    expect(out).toEqual(stops);
+    const [url, init] = (fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(url).toBe("http://api.test/rides/ride-1/stops");
+    expect(init.method).toBe("GET");
+    expect(init.body).toBeUndefined();
+    expect(init.headers.Authorization).toBe("Bearer tok");
+  });
+
+  it("addStop POSTs a stop with the rider's position", async () => {
+    const fetchFn = mockFetch({ id: "s1", rideId: "ride-1", placeId: null, type: "food", lat: 1, lng: 2, addedBy: "u1", createdAt: 1000 });
+    const client = new ApiClient("http://api.test", fetchFn);
+
+    const out = await client.addStop("tok", "ride-1", {
+      lat: 1,
+      lng: 2,
+      type: "food",
+      placeId: "place-abc",
+    });
+
+    expect(out.id).toBe("s1");
+    const [url, init] = (fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(url).toBe("http://api.test/rides/ride-1/stops");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ lat: 1, lng: 2, type: "food", placeId: "place-abc" });
+    expect(init.headers.Authorization).toBe("Bearer tok");
+  });
+
   it("throws on a non-ok response", async () => {
     const fetchFn = mockFetch({}, false, 401);
     const client = new ApiClient("http://api.test", fetchFn);

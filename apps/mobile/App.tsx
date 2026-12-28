@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-
 import { ApiClient, type Session } from "./src/api/apiClient";
 import { LoginView } from "./src/components/LoginView";
 import { RideMap } from "./src/components/RideMap";
 import { RideSetupView } from "./src/components/RideSetupView";
 import { SosButton } from "./src/components/SosButton";
+import { StopsView, type StopViewItem } from "./src/components/StopsView";
 import type { QueuedPoint } from "./src/interfaces/offline";
 import { downloadCorridorPack } from "./src/maps/offlinePacks";
 import { corridorBounds } from "./src/utils/offlineCorridor";
@@ -14,14 +14,11 @@ import { QueueStore } from "./src/utils/offlineStore";
 import { LocationTracker } from "./src/location/locationTracker";
 import { expoLocationProvider } from "./src/location/expoLocationProvider";
 import { useGoogleIdToken } from "./src/auth/useGoogleIdToken";
-
 const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN ?? "";
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
 const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? "";
-
 /** Fallback area (Bengaluru) until the first GPS fix exists. */
 const FALLBACK_POINT = { lat: 12.9716, lng: 77.5946 };
-
 /** RideCom shell: login → ride setup → map, GPS tracking, sync, pullover. Session is in-memory only (shortcut, persist later). */
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -33,12 +30,13 @@ export default function App() {
   const [tracking, setTracking] = useState(false);
   const [packStatus, setPackStatus] = useState("");
   const [actionStatus, setActionStatus] = useState("");
+  const [showStops, setShowStops] = useState(false);
+  const [stops, setStops] = useState<StopViewItem[]>([]);
   const trackerRef = useRef<LocationTracker | null>(null);
   const storeRef = useRef<QueueStore | null>(null);
   const apiRef = useRef<ApiClient>(new ApiClient(API_BASE_URL));
-
   useEffect(() => () => trackerRef.current?.stop(), []);
-
+  useEffect(() => { if (showStops) void handleLoadStops(); }, [showStops]);
   const getStore = (): QueueStore => {
     if (!storeRef.current) {
       storeRef.current = new QueueStore();
@@ -46,7 +44,6 @@ export default function App() {
     }
     return storeRef.current;
   };
-
   const getTracker = (): LocationTracker => {
     if (!trackerRef.current) {
       if (!session || !rideId) throw new Error("No active ride");
@@ -61,7 +58,6 @@ export default function App() {
     }
     return trackerRef.current;
   };
-
   const handleLogin = async (idToken: string) => {
     setBusy(true);
     setError("");
@@ -73,11 +69,9 @@ export default function App() {
       setBusy(false);
     }
   };
-
   const google = useGoogleIdToken(GOOGLE_CLIENT_ID, (idToken) => {
     void handleLogin(idToken);
   });
-
   const runRideAction = async (
     action: (token: string) => Promise<string>,
     failMessage: string,
@@ -93,13 +87,11 @@ export default function App() {
       setBusy(false);
     }
   };
-
   const handleCreateRide = (joinCode: string) =>
     runRideAction(
       async (token) => (await apiRef.current.createRide(token, joinCode)).id,
       "Could not create ride — is the API server running?",
     );
-
   const handleJoinRide = (joinRideId: string) =>
     runRideAction(
       async (token) => {
@@ -108,7 +100,6 @@ export default function App() {
       },
       "Could not join that ride — check the ride ID.",
     );
-
   const handleToggleTracking = async () => {
     const tracker = getTracker();
     if (tracking) { tracker.stop(); setTracking(false); return; }
@@ -116,7 +107,6 @@ export default function App() {
     setTracking(status === "granted");
     setQueueCount(tracker.queuedCount());
   };
-
   const handleSync = async () => {
     if (!session || !rideId) return;
     const store = getStore();
@@ -134,7 +124,15 @@ export default function App() {
       setActionStatus("Sync failed — points stay queued for retry.");
     }
   };
-
+  const handleLoadStops = async () => {
+    if (!session || !rideId) return;
+    try { setStops(await apiRef.current.listStops(session.accessToken, rideId)); } catch { setError("Could not load stops."); }
+  };
+  const handleAddStop = async (input: { lat: number; lng: number; type: string }) => {
+    if (!session || !rideId) return;
+    try { await apiRef.current.addStop(session.accessToken, rideId, input); await handleLoadStops(); }
+    catch { setError("Could not add stop."); }
+  };
   const sendRideEvent = async (
     send: (token: string, ride: string, fix: QueuedPoint) => Promise<unknown>, okMessage: string, failMessage: string,
   ) => {
@@ -150,26 +148,22 @@ export default function App() {
       setActionStatus(failMessage);
     }
   };
-
   const toFix = (fix: QueuedPoint) => ({
     lat: fix.lat, lng: fix.lng, speedMs: fix.speedMs,
     headingDeg: fix.headingDeg, accuracyM: fix.accuracyM,
   });
-
   const handlePullover = () =>
     sendRideEvent(
       (token, ride, fix) => apiRef.current.triggerPullover(token, ride, toFix(fix)),
       "Pullover sent to your ride group.",
       "Pullover failed — check connection and retry.",
     );
-
   const handleSos = () =>
     sendRideEvent(
       (token, ride, fix) => apiRef.current.triggerSos(token, ride, toFix(fix)),
       "SOS sent to your ride group.",
       "SOS failed — check connection and retry.",
     );
-
   const handleDownloadOffline = async () => {
     const anchor = latestPoint ?? FALLBACK_POINT;
     try {
@@ -180,7 +174,6 @@ export default function App() {
       setPackStatus("Offline download unavailable (token or network).");
     }
   };
-
   if (!session) {
     return (
       <View style={styles.screen}>
@@ -189,7 +182,6 @@ export default function App() {
       </View>
     );
   }
-
   if (!rideId) {
     return (
       <View style={styles.screen}>
@@ -204,7 +196,6 @@ export default function App() {
       </View>
     );
   }
-
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
@@ -223,6 +214,9 @@ export default function App() {
       <TouchableOpacity style={styles.button} onPress={handleDownloadOffline}>
         <Text style={styles.buttonText}>Download offline area</Text>
       </TouchableOpacity>
+      <TouchableOpacity style={styles.button} onPress={() => setShowStops(true)}>
+        <Text style={styles.buttonText}>Stops</Text>
+      </TouchableOpacity>
       {!!packStatus && <Text style={styles.status}>{packStatus}</Text>}
       {!!actionStatus && <Text style={styles.status}>{actionStatus}</Text>}
       {latestPoint && (
@@ -231,10 +225,18 @@ export default function App() {
       <Text style={styles.status}>
         {queueCount === 0 ? "No queued positions. Fixes recorded offline will sync on reconnect." : `${queueCount} position(s) queued for sync.`}
       </Text>
+      {showStops && (
+        <StopsView
+          stops={stops}
+          latestFix={latestPoint}
+          onAddStop={handleAddStop}
+          onClose={() => setShowStops(false)}
+          error={error}
+        />
+      )}
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#0a0a0a" },
   container: { flex: 1, backgroundColor: "#0a0a0a", padding: 16, gap: 12 },
