@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 beforeEach(() => vi.stubEnv("EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN", "pk.test"));
 const { shouldFailPullover } = vi.hoisted(() => ({ shouldFailPullover: { value: false } }));
-const { createPackMock } = vi.hoisted(() => ({ createPackMock: vi.fn() }));
+const { createPackMock } = vi.hoisted(() => ({ createPackMock: vi.fn().mockRejectedValue(new Error("no token")) }));
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); shouldFailPullover.value = false; });
 const queued: unknown[] = [];
 const gpsFix = {
@@ -236,7 +236,6 @@ describe("App", () => {
 
   it("offline button reports unavailable without a token instead of crashing", async () => {
     await renderToRideShell();
-    createPackMock.mockRejectedValueOnce(new Error("no token"));
     fireEvent.click(screen.getByRole("button", { name: "Download offline" }));
     expect(
       await screen.findByText(/Offline download unavailable/),
