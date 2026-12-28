@@ -128,6 +128,24 @@ describe("LocationTracker", () => {
     expect(tracker.isRunning()).toBe(true);
   });
 
+  it("calls onFix with each queued point", async () => {
+    const { store, watchMock, provider } = makeProviderAndStore();
+    const onFix = vi.fn();
+    const tracker = new LocationTracker(store, provider, "ride-1", "user-1", {
+      onFix,
+    });
+    await tracker.start();
+
+    watchMock.mock.calls[0][1](fix(5000));
+
+    expect(onFix).toHaveBeenCalledTimes(1);
+    expect(onFix.mock.calls[0][0]).toMatchObject({
+      rideId: "ride-1",
+      recordedAt: 5000,
+      seq: 0,
+    });
+  });
+
   it("queuedCount delegates to the store", async () => {
     const { store, countMock, provider } = makeProviderAndStore();
     const tracker = new LocationTracker(store, provider, "ride-1", "user-1");

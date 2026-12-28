@@ -29,6 +29,8 @@ export interface TrackingOptions {
   intervalMs?: number;
   /** Optional battery level provider (0-100). Defaults to -1 (unknown). */
   getBatteryPct?: () => number;
+  /** Called with each queued point as fixes arrive (e.g. to update UI). */
+  onFix?: (point: QueuedPoint) => void;
 }
 
 /** Records GPS fixes and queues them for offline sync via QueueStore. */
@@ -92,5 +94,6 @@ export class LocationTracker {
       batteryPct: this.options.getBatteryPct?.() ?? -1,
     };
     this.store.enqueue(point);
+    this.options.onFix?.(point);
   }
 }
