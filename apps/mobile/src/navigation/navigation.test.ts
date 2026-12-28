@@ -10,12 +10,13 @@ const route: Route = {
   durationSeconds: 300,
   legs: [],
 };
+const alternative: Route = { ...route, id: "route-2", durationSeconds: 240 };
 
-function makeDriver() {
+function makeDriver(alternatives: Route[] = []) {
   let onProgress: ((state: NavigationState) => void) | undefined;
   let onCameraState: ((state: "following" | "overview" | "idle") => void) | undefined;
   const driver: NavigationDriver = {
-    requestRoute: vi.fn().mockResolvedValue(route),
+    requestRoutes: vi.fn().mockResolvedValue({ primary: route, alternatives }),
     startNavigation: vi.fn().mockResolvedValue(undefined),
     stopNavigation: vi.fn(),
     previewRoute: vi.fn(),
@@ -47,7 +48,7 @@ describe("NavigationService", () => {
     const service = new NavigationService(driver);
 
     await expect(service.planRoute([77.5, 12.9], [77.6, 13])).resolves.toBe(route);
-    expect(driver.requestRoute).toHaveBeenCalledWith([77.5, 12.9], [77.6, 13]);
+    expect(driver.requestRoutes).toHaveBeenCalledWith([77.5, 12.9], [77.6, 13]);
     expect(driver.previewRoute).toHaveBeenCalledWith(route);
     expect(driver.setCameraState).toHaveBeenCalledWith("overview");
     expect(service.getState().distanceRemainingMeters).toBe(5000);
@@ -87,6 +88,33 @@ describe("NavigationService", () => {
     expect(driver.setCameraState).toHaveBeenLastCalledWith("overview");
     expect(service.getRoute()).toBeNull();
     expect(service.getState().status).toBe("idle");
+  });
+
+  it("suggests the fastest alternative and keeps the primary until selected", async () => {
+    const { driver } = makeDriver([alternative]);
+    const service = new NavigationService(driver);
+
+    await service.planRoute([77.5, 12.9], [77.6, 13]);
+
+    expect(service.getSuggestedRoute()).toBe(alternative);
+    expect(service.getRoute()).toBe(route);
+    expect(driver.previewRoute).toHaveBeenLastCalledWith(route);
+
+    expect(service.selectRoute(alternative.id)).toBe(alternative);
+    expect(service.getRoute()).toBe(alternative);
+    expect(driver.previewRoute).toHaveBeenLastCalledWith(alternative);
+  });
+
+  it("releases every route choice when the route is ended", async () => {
+    const { driver } = makeDriver([alternative]);
+    const service = new NavigationService(driver);
+    await service.planRoute([77.5, 12.9], [77.6, 13]);
+
+    service.stopNavigation();
+
+    expect(driver.releaseRoute).toHaveBeenCalledWith(route);
+    expect(driver.releaseRoute).toHaveBeenCalledWith(alternative);
+    expect(service.getSuggestedRoute()).toBeNull();
   });
 
   it("forwards route progress and removes the SDK subscription after the last listener", async () => {

@@ -13,6 +13,8 @@ interface RideMapChromeProps {
   position: QueuedPoint | null;
   routePlan: RoutePlan;
   queueCount: number;
+  navigationActive?: boolean;
+  navigationControlsTop?: number;
   actionStatus: string;
   packStatus: string;
   error?: string;
@@ -28,6 +30,8 @@ export function RideMapChrome({
   position,
   routePlan,
   queueCount,
+  navigationActive = false,
+  navigationControlsTop = 0,
   actionStatus,
   packStatus,
   error = "",
@@ -42,7 +46,13 @@ export function RideMapChrome({
 
   return (
     <View pointerEvents="box-none" style={styles.root}>
-      <View style={[styles.mapControls, { top: spacing[2] }]}>
+      <View
+        style={[
+          styles.mapControls,
+          navigationActive && styles.activeMapControls,
+          { top: navigationActive ? navigationControlsTop : spacing[2] },
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={stopMode ? "Stop adding stops" : "Add stop"}
@@ -108,6 +118,7 @@ const styles = StyleSheet.create({
     gap: spacing[2],
     zIndex: 25,
   },
+  activeMapControls: { flexDirection: "row" },
   mapControlButton: {
     height: 44,
     width: 44,

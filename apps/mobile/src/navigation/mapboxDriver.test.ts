@@ -67,7 +67,11 @@ function progressEvent(): RouteProgressEvent {
 function makeApi() {
   const main = nativeRoute();
   const alternativeRelease = vi.fn();
-  const alternative = { ...nativeRoute(), release: alternativeRelease };
+  const alternative = {
+    ...nativeRoute(),
+    expectedTravelTime: 240,
+    release: alternativeRelease,
+  };
   let onProgress: ((event: RouteProgressEvent) => void) | undefined;
   let onOffRoute: ((offRoute: boolean) => void) | undefined;
   let onArrive: ((event: { isFinalDestination: boolean }) => void) | undefined;
@@ -131,32 +135,42 @@ describe("MapboxNavigationDriver", () => {
     expect(cameraSubscription.remove).toHaveBeenCalledOnce();
   });
 
-  it("requests a driving route and releases unused alternatives", async () => {
+  it("requests driving routes and retains alternatives for selection", async () => {
     const { api, main, alternativeRelease } = makeApi();
     const driver = new MapboxNavigationDriver("pk.test", api);
-    const route = await driver.requestRoute([77.5, 12.9], [77.6, 13]);
+    const { primary: route, alternatives } = await driver.requestRoutes(
+      [77.5, 12.9],
+      [77.6, 13],
+    );
 
     expect(api.setAccessToken).toHaveBeenCalledWith("pk.test");
     expect(api.requestRoutes).toHaveBeenCalledWith({
       waypoints: [[77.5, 12.9], [77.6, 13]],
       profile: "driving",
-      alternatives: false,
+      alternatives: true,
       language: "en",
       units: "metric",
     });
-    expect(alternativeRelease).toHaveBeenCalledOnce();
+    expect(alternatives).toHaveLength(1);
+    expect(alternatives[0].durationSeconds).toBe(240);
+    expect(alternativeRelease).not.toHaveBeenCalled();
     expect(route.geometry.coordinates).toEqual([[77.5, 12.9], [77.6, 13]]);
     expect(route.legs[0].steps[0].type).toBe("left");
     expect(route.legs[0].steps[0].streetName).toBe("Main St");
 
     await driver.startNavigation(route);
     expect(api.startActiveGuidance).toHaveBeenCalledWith(main, { simulate: false });
+    driver.releaseRoute(alternatives[0]);
+    expect(alternativeRelease).toHaveBeenCalledOnce();
   });
 
   it("maps live progress, off-route, and arrival events to RideCom state", async () => {
     const { api, emitProgress, emitOffRoute, emitArrive } = makeApi();
     const driver = new MapboxNavigationDriver("pk.test", api);
-    const route = await driver.requestRoute([77.5, 12.9], [77.6, 13]);
+    const { primary: route } = await driver.requestRoutes(
+      [77.5, 12.9],
+      [77.6, 13],
+    );
     await driver.startNavigation(route);
     const onProgress = vi.fn<(state: NavigationState) => void>();
     const unsubscribe = driver.subscribeProgress(onProgress);
@@ -179,13 +193,16 @@ describe("MapboxNavigationDriver", () => {
   it("rejects route requests without an access token and releases completed routes", async () => {
     const { api, main } = makeApi();
     const driver = new MapboxNavigationDriver("", api);
-    await expect(driver.requestRoute([77.5, 12.9], [77.6, 13])).rejects.toThrow(
+    await expect(driver.requestRoutes([77.5, 12.9], [77.6, 13])).rejects.toThrow(
       "Set EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN to plan a route.",
     );
     expect(api.requestRoutes).not.toHaveBeenCalled();
 
     const readyDriver = new MapboxNavigationDriver("pk.test", api);
-    const route = await readyDriver.requestRoute([77.5, 12.9], [77.6, 13]);
+    const { primary: route } = await readyDriver.requestRoutes(
+      [77.5, 12.9],
+      [77.6, 13],
+    );
     expect(route.id).toBe("ride-route-1");
     readyDriver.releaseRoute(route);
     expect(main.isReleased).toBe(true);

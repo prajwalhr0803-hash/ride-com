@@ -13,5 +13,6 @@ describe("mainViewStyles", () => {
       zIndex: 30,
     });
     expect(mainViewStyles.rideBanner).not.toHaveProperty("top");
+    expect(mainViewStyles.guidance).toHaveProperty("top");
   });
 });
