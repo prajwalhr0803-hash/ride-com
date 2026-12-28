@@ -11,6 +11,10 @@ vi.mock("react-native", () => ({
   StyleSheet: { create: (styles: unknown) => styles },
 }));
 
+vi.mock("../components/Icon", () => ({
+  Icon: ({ name }: { name: string }) => <span data-testid={`icon-${name}`} />,
+}));
+
 afterEach(() => {
   vi.clearAllMocks();
 });
@@ -46,6 +50,12 @@ describe("NavigationView", () => {
   it("renders off-route state", () => {
     render(<NavigationView state={{ ...idleState(), status: "off_route" }} />);
     expect(screen.getByText(/Off route/)).toBeTruthy();
+    expect(screen.queryByText(/⚠️/)).toBeNull();
+  });
+
+  it("renders a rerouting notice", () => {
+    render(<NavigationView state={{ ...idleState(), status: "rerouting" }} />);
+    expect(screen.getByText("Finding a better route")).toBeTruthy();
   });
 
   it("renders turn instruction and distance when navigating", () => {
@@ -88,5 +98,6 @@ describe("NavigationView", () => {
     render(<NavigationView state={state} />);
     expect(screen.getByText("1.5 km")).toBeTruthy();
     expect(screen.getByText("Turn right onto Oak Ave")).toBeTruthy();
+    expect(screen.getByTestId("icon-TurnRight")).toBeTruthy();
   });
 });

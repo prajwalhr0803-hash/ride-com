@@ -24,9 +24,21 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "@rnmapbox/maps",
+      [
+        "@rnmapbox/maps",
+        {
+          "RNMapboxMapsVersion": "11.33.0"
+        }
+      ],
       "expo-location",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "@rnmapbox/navigation",
+        {
+          "RNMapboxNavigationVersion": "3.33.0",
+          "locationWhenInUsePermission": "RideCom uses your location to guide your group ride."
+        }
+      ]
     ],
     "extra": {
       "eas": {

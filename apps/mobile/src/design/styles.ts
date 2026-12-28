@@ -35,6 +35,7 @@ export const fontSizes = {
   xl: resolve.fontSize("xl"),
   "2xl": resolve.fontSize("2xl"),
   "3xl": resolve.fontSize("3xl"),
+  "4xl": resolve.fontSize("4xl"),
 } as const;
 
 export const radii = {

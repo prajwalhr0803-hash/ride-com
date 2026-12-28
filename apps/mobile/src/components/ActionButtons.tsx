@@ -1,4 +1,5 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { colors, fontSizes, radii, spacing } from "../design/styles";
 import { Icon } from "./Icon";
 import { SosButton } from "./SosButton";
 
@@ -20,34 +21,40 @@ export function ActionButtons({
   return (
     <View style={styles.container}>
       <TouchableOpacity
-        style={[styles.button, styles.trackingButton, tracking && styles.active]}
+        accessibilityRole="button"
+        accessibilityLabel={tracking ? "Stop tracking" : "Start tracking"}
+        style={[styles.button, tracking && styles.trackingActive]}
         activeOpacity={0.8}
         onPress={onToggleTracking}
       >
-        {tracking ? (
-          <Icon name="StopCircle" size={18} color="#ff7a59" />
-        ) : (
-          <Icon name="Play" size={18} color="#f4f5f7" />
-        )}
+        <Icon
+          name={tracking ? "StopCircle" : "Play"}
+          size={18}
+          color={tracking ? colors.primaryForeground : colors.foreground}
+        />
         <Text style={styles.buttonText}>
           {tracking ? "Stop tracking" : "Start tracking"}
         </Text>
       </TouchableOpacity>
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Pull over"
         style={styles.button}
         activeOpacity={0.8}
         onPress={onPullover}
       >
-        <Icon name="MapPin" size={18} color="#f4f5f7" />
+        <Icon name="MapPin" size={18} color={colors.foreground} />
         <Text style={styles.buttonText}>Pull over</Text>
       </TouchableOpacity>
-      <SosButton onSos={onSos} />
+      <SosButton onSos={onSos} style={styles.sosButton} />
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Download offline"
         style={styles.button}
         activeOpacity={0.8}
         onPress={onDownloadOffline}
       >
-        <Icon name="Download" size={18} color="#f4f5f7" />
+        <Icon name="Download" size={18} color={colors.foreground} />
         <Text style={styles.buttonText}>Download offline</Text>
       </TouchableOpacity>
     </View>
@@ -58,37 +65,37 @@ const styles = StyleSheet.create({
   container: {
     position: "absolute",
     bottom: 120,
-    left: 16,
-    right: 16,
+    left: spacing[4],
+    right: spacing[4],
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
-    justifyContent: "center",
+    gap: spacing[2],
     zIndex: 20,
   },
   button: {
     flex: 1,
-    backgroundColor: "#171a1f",
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: "rgba(244, 245, 247, 0.16)",
-    borderRadius: 10,
-    paddingVertical: 10,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingVertical: spacing[2],
     alignItems: "center",
-    minHeight: 44,
-    minWidth: 90,
+    justifyContent: "center",
+    minHeight: 56,
+    minWidth: 72,
   },
-  active: {
-    backgroundColor: "#2438e0",
-    borderColor: "transparent",
+  trackingActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
-  trackingButton: {
-    backgroundColor: "#171a1f",
+  sosButton: {
+    flex: 1,
+    minWidth: 72,
   },
   buttonText: {
-    color: "#f4f5f7",
-    fontSize: 11,
+    color: colors.foreground,
+    fontSize: fontSizes.xs,
     fontWeight: "600",
-    letterSpacing: -0.01,
-    marginTop: 4,
+    marginTop: spacing[1],
   },
 });

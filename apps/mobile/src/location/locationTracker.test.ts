@@ -71,6 +71,17 @@ describe("LocationTracker", () => {
     expect(tracker.isRunning()).toBe(false);
   });
 
+  it("allows a retry after the provider fails to start watching", async () => {
+    const { store, watchMock, provider } = makeProviderAndStore();
+    const tracker = new LocationTracker(store, provider, "ride-1", "user-1");
+    watchMock.mockRejectedValueOnce(new Error("GPS unavailable"));
+
+    await expect(tracker.start()).rejects.toThrow("GPS unavailable");
+    expect(tracker.isRunning()).toBe(false);
+    await expect(tracker.start()).resolves.toEqual({ status: "granted" });
+    expect(tracker.isRunning()).toBe(true);
+  });
+
   it("enqueues each fix as a QueuedPoint", async () => {
     const { store, enqueued, watchMock, provider } = makeProviderAndStore();
     const tracker = new LocationTracker(store, provider, "ride-1", "user-1");

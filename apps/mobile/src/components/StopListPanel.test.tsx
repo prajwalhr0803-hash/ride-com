@@ -30,6 +30,7 @@ vi.mock("react-native", () => ({
     onPress?: () => void;
     disabled?: boolean;
   }) => <button disabled={disabled} onClick={() => void onPress?.()}>{children}</button>,
+  ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   StyleSheet: { create: (styles: unknown) => styles },
 }));
@@ -76,6 +77,7 @@ describe("StopListPanel", () => {
       />,
     );
     expect(screen.getByText("No stops yet")).toBeTruthy();
+    expect(screen.getByText("Add a stop at your current location.")).toBeTruthy();
   });
 
   it("filters stops by search", () => {

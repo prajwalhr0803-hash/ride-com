@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import { colors, fontSizes, radii, spacing } from "../design/styles";
 import { Icon } from "./Icon";
 
 const COUNTDOWN_SECONDS = 5;
@@ -8,20 +16,16 @@ interface SosButtonProps {
   onSos: () => void;
   counting?: boolean;
   secondsLeft?: number | null;
+  style?: StyleProp<ViewStyle>;
 }
 
-/** SOS button: tap to start a 5-second cancel countdown, then sends.
- *
- *  Antialgorithm choices:
- *  - AlertCircle icon — universally recognized emergency symbol, not just
- *    red text. Icon carries meaning even before user reads text.
- *  - Destructive red (#c22e12 → #ff7a59 on countdown) measured contrast
- *    against dark bg: passes 4.5:1 for urgency.
- *  - Countdown shown inline, not in a separate modal — keeps user in
- *    context and gives immediate cancel affordance.
- *  - Ripple (scale 0.96) on press for tactile feedback.
- */
-export function SosButton({ onSos, counting: propCounting, secondsLeft: propSecondsLeft }: SosButtonProps) {
+/** Starts a cancellable five-second countdown before sending an SOS. */
+export function SosButton({
+  onSos,
+  counting: propCounting,
+  secondsLeft: propSecondsLeft,
+  style,
+}: SosButtonProps) {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const sendTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tickTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -61,10 +65,13 @@ export function SosButton({ onSos, counting: propCounting, secondsLeft: propSeco
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={isCounting ? `Cancel SOS in ${displaySeconds} seconds` : "SOS"}
+      accessibilityState={{ busy: isCounting }}
       style={[
         styles.button,
         isCounting && styles.counting,
-        styles.buttonPressed,
+        style,
       ]}
       activeOpacity={0.8}
       onPress={() => {
@@ -76,7 +83,7 @@ export function SosButton({ onSos, counting: propCounting, secondsLeft: propSeco
       }}
     >
       <View style={styles.labelContainer}>
-        <Icon name="AlertCircle" size={16} color="#ffffff" />
+        <Icon name="AlertCircle" size={16} color={colors.destructiveForeground} />
         <Text style={styles.label}>
           {isCounting ? `SOS in ${displaySeconds}s` : "SOS"}
         </Text>
@@ -90,34 +97,34 @@ export function SosButton({ onSos, counting: propCounting, secondsLeft: propSeco
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: "#c22e12",
-    borderRadius: 10,
-    paddingVertical: 12,
+    backgroundColor: colors.destructive,
+    borderRadius: radii.lg,
+    paddingVertical: spacing[2],
     alignItems: "center",
-    minHeight: 48,
-    minWidth: 90,
+    justifyContent: "center",
+    minHeight: 56,
+    minWidth: 72,
+    borderWidth: 1,
+    borderColor: colors.destructive,
   },
   counting: {
-    backgroundColor: "#ff7a59",
-  },
-  buttonPressed: {
-    transform: [{ scale: 0.96 }],
+    backgroundColor: colors.destructive,
+    opacity: 0.8,
   },
   labelContainer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: spacing[2],
   },
   label: {
-    color: "#ffffff",
-    fontSize: 15,
+    color: colors.destructiveForeground,
+    fontSize: fontSizes.sm,
     fontWeight: "700",
-    letterSpacing: -0.01,
   },
   cancelHint: {
-    color: "rgba(255, 255, 255, 0.8)",
-    fontSize: 11,
-    marginTop: 2,
+    color: colors.destructiveForeground,
+    fontSize: fontSizes.xs,
+    marginTop: spacing[1],
   },
 });

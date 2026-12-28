@@ -1,5 +1,6 @@
 import type { QueuedPoint } from "../interfaces/offline";
 import { QueueStore } from "../utils/offlineStore";
+import { locationPoint } from "../utils/locationPoint";
 
 /** A single location fix delivered by the location provider. */
 export interface LocationFix {
@@ -55,12 +56,17 @@ export class LocationTracker {
       return permission;
     }
     this.running = true;
-    const result = await this.provider.watchPositionAsync(
-      { timeInterval: this.options.intervalMs ?? 5000 },
-      (fix) => this.handleFix(fix),
-    );
-    this.subscription = result.subscription;
-    return { status: "granted" };
+    try {
+      const result = await this.provider.watchPositionAsync(
+        { timeInterval: this.options.intervalMs ?? 5000 },
+        (fix) => this.handleFix(fix),
+      );
+      this.subscription = result.subscription;
+      return { status: "granted" };
+    } catch (error) {
+      this.running = false;
+      throw error;
+    }
   }
 
   /** Stop watching location. Safe to call when not running. */
@@ -81,18 +87,13 @@ export class LocationTracker {
   }
 
   private handleFix(fix: LocationFix): void {
-    const point: QueuedPoint = {
-      rideId: this.rideId,
-      userId: this.userId,
-      recordedAt: fix.timestamp,
-      seq: this.seq++,
-      lat: fix.coords.latitude,
-      lng: fix.coords.longitude,
-      speedMs: fix.coords.speed ?? 0,
-      headingDeg: fix.coords.heading ?? 0,
-      accuracyM: fix.coords.accuracy,
-      batteryPct: this.options.getBatteryPct?.() ?? -1,
-    };
+    const point: QueuedPoint = locationPoint(
+      fix,
+      this.rideId,
+      this.userId,
+      this.seq++,
+      this.options.getBatteryPct?.() ?? -1,
+    );
     this.store.enqueue(point);
     this.options.onFix?.(point);
   }

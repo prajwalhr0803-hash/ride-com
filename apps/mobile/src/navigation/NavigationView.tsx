@@ -1,68 +1,66 @@
 import { StyleSheet, Text, View } from "react-native";
-
+import { colors, fontSizes, radii, spacing } from "../design/styles";
+import { Icon, type IconName } from "../components/Icon";
 import type { NavigationState, TurnDirection } from "./types";
 
-/** Props for the NavigationView component. */
 interface NavigationViewProps {
-  /** Current navigation state. */
   state: NavigationState;
 }
 
-/** Turn instruction icons as text (no icon dependency). */
-const TURN_ICONS: Record<TurnDirection, string> = {
-  depart: "▶",
-  straight: "↑",
-  slight_left: "↖",
-  left: "↰",
-  sharp_left: "↩",
-  uturn_left: "↺",
-  uturn_right: "↻",
-  sharp_right: "↪",
-  right: "↱",
-  slight_right: "↗",
-  arrive: "🏁",
+const TURN_ICONS: Record<TurnDirection, IconName> = {
+  depart: "Play",
+  straight: "ArrowUp",
+  slight_left: "TurnLeft",
+  left: "TurnLeft",
+  sharp_left: "TurnLeft",
+  uturn_left: "UturnLeft",
+  uturn_right: "UturnRight",
+  sharp_right: "TurnRight",
+  right: "TurnRight",
+  slight_right: "TurnRight",
+  arrive: "Flag",
 };
 
-/** Turn instruction display component. Shows the current maneuver with
- *  distance remaining. Without an active navigation state, renders nothing. */
+/** Compact turn and remaining-distance guidance panel. */
 export function NavigationView({ state }: NavigationViewProps) {
-  if (state.status === "idle") {
-    return null;
-  }
+  if (state.status === "idle") return null;
 
   if (state.status === "arrived") {
     return (
-      <View style={styles.arrived}>
-        <Text style={styles.arrivedText}>🏁 You have arrived</Text>
+      <View style={styles.notice}>
+        <Icon name="Flag" size={20} color={colors.primary} />
+        <Text style={styles.noticeText}>You have arrived</Text>
       </View>
     );
   }
 
-  if (state.status === "off_route") {
+  if (state.status === "off_route" || state.status === "rerouting") {
     return (
-      <View style={styles.offRoute}>
-        <Text style={styles.offRouteText}>⚠️ Off route - recalculating</Text>
+      <View style={styles.notice}>
+        <Icon name="Route" size={20} color={colors.destructive} />
+        <Text style={styles.noticeText}>
+          {state.status === "rerouting" ? "Finding a better route" : "Off route — recalculating"}
+        </Text>
       </View>
     );
   }
 
   const nextTurn = state.nextTurn;
-  const icon = nextTurn ? TURN_ICONS[nextTurn.type] : "↑";
-  const distanceText = state.distanceToNextTurnMeters >= 1000
-    ? `${(state.distanceToNextTurnMeters / 1000).toFixed(1)} km`
-    : `${Math.round(state.distanceToNextTurnMeters)} m`;
-  const totalDistanceText = `${Math.round(state.distanceRemainingMeters / 1000)} km`;
-  const totalTimeText = `${Math.floor(state.durationRemainingSeconds / 60)} min`;
+  const icon = nextTurn ? TURN_ICONS[nextTurn.type] : "ArrowUp";
 
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <Text style={styles.distance}>{distanceText}</Text>
-        <Text style={styles.totalDistance}>{totalDistanceText} • {totalTimeText}</Text>
+        <Text style={styles.distance}>{formatDistance(state.distanceToNextTurnMeters)}</Text>
+        <Text style={styles.totalDistance}>
+          {`${Math.round(state.distanceRemainingMeters / 1000)} km • ${formatDuration(state.durationRemainingSeconds)}`}
+        </Text>
       </View>
       {nextTurn && (
         <View style={styles.turnContainer}>
-          <Text style={styles.turnIcon}>{icon}</Text>
+          <View style={styles.turnIcon}>
+            <Icon name={icon} size={26} color={colors.primary} />
+          </View>
           <View style={styles.turnTextContainer}>
             <Text style={styles.turnInstruction}>{nextTurn.instruction}</Text>
             {nextTurn.streetName && (
@@ -75,70 +73,68 @@ export function NavigationView({ state }: NavigationViewProps) {
   );
 }
 
+function formatDistance(meters: number): string {
+  return meters >= 1000
+    ? `${(meters / 1000).toFixed(1)} km`
+    : `${Math.round(meters)} m`;
+}
+
+function formatDuration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes} min`;
+}
+
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: "#1a1a1a",
-    borderRadius: 12,
-    padding: 16,
-    marginHorizontal: 16,
-    marginBottom: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 4,
+    gap: spacing[3],
+    padding: spacing[4],
+    borderRadius: radii.xl,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 12,
+    alignItems: "baseline",
+    gap: spacing[2],
   },
   distance: {
-    color: "#ffffff",
-    fontSize: 20,
+    color: colors.foreground,
+    fontSize: fontSizes["2xl"],
     fontWeight: "700",
   },
-  totalDistance: {
-    color: "#888888",
-    fontSize: 14,
+  totalDistance: { color: colors.mutedForeground, fontSize: fontSizes.xs },
+  turnContainer: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
+  turnIcon: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radii.md,
+    backgroundColor: colors.secondary,
   },
-  turnContainer: {
+  turnTextContainer: { flex: 1, gap: spacing[1] },
+  turnInstruction: {
+    color: colors.foreground,
+    fontSize: fontSizes.base,
+    fontWeight: "600",
+  },
+  turnStreet: { color: colors.mutedForeground, fontSize: fontSizes.sm },
+  notice: {
+    minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: spacing[3],
+    paddingHorizontal: spacing[4],
+    borderRadius: radii.xl,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  turnIcon: {
-    color: "#2563eb",
-    fontSize: 32,
-  },
-  turnTextContainer: {
-    flex: 1,
-  },
-  turnInstruction: {
-    color: "#ffffff",
-    fontSize: 18,
-    fontWeight: "600",
-  },
-  turnStreet: {
-    color: "#aaaaaa",
-    fontSize: 14,
-  },
-  arrived: {
-    alignItems: "center",
-    paddingVertical: 24,
-  },
-  arrivedText: {
-    color: "#4ade80",
-    fontSize: 18,
-    fontWeight: "600",
-  },
-  offRoute: {
-    alignItems: "center",
-    paddingVertical: 24,
-  },
-  offRouteText: {
-    color: "#fbbf24",
-    fontSize: 18,
+  noticeText: {
+    color: colors.foreground,
+    fontSize: fontSizes.base,
     fontWeight: "600",
   },
 });
