@@ -1,8 +1,9 @@
 import type { NavigationState, Route } from "./types";
 
 export type Coordinate = [longitude: number, latitude: number];
-export type CameraState = "following" | "overview";
+export type CameraState = "following" | "overview" | "idle";
 export type RouteProgressCallback = (state: NavigationState) => void;
+export type CameraStateCallback = (state: CameraState) => void;
 
 /** App-owned navigation boundary around the native Mapbox navigation SDK. */
 export interface NavigationDriver {
@@ -12,6 +13,7 @@ export interface NavigationDriver {
   previewRoute(route: Route | null): void;
   releaseRoute(route: Route): void;
   setCameraState(state: CameraState): void;
+  subscribeCameraState(callback: CameraStateCallback): () => void;
   subscribeProgress(callback: RouteProgressCallback): () => void;
 }
 
@@ -22,6 +24,9 @@ export class NavigationService {
   private navigating = false;
   private callbacks: RouteProgressCallback[] = [];
   private unsubscribeDriver: (() => void) | null = null;
+  private cameraState: CameraState = "overview";
+  private cameraCallbacks: CameraStateCallback[] = [];
+  private unsubscribeCameraDriver: (() => void) | null = null;
   private state: NavigationState = idleState();
 
   constructor(driver?: NavigationDriver) {
@@ -46,7 +51,7 @@ export class NavigationService {
     const previousRoute = this.route;
     this.route = nextRoute;
     this.driver.previewRoute(nextRoute);
-    this.driver.setCameraState("overview");
+    this.setCameraState("overview");
     if (previousRoute && previousRoute !== nextRoute) {
       this.driver.releaseRoute(previousRoute);
     }
@@ -62,13 +67,13 @@ export class NavigationService {
     try {
       await this.driver.startNavigation(this.route);
       this.navigating = true;
-      this.driver.setCameraState("following");
+      this.setCameraState("following");
       this.state = { ...routeOverview(this.route), status: "navigating" };
       this.notifyProgress();
     } catch (error) {
       this.driver.stopNavigation();
       this.driver.previewRoute(this.route);
-      this.driver.setCameraState("overview");
+      this.setCameraState("overview");
       throw error;
     }
   }
@@ -78,7 +83,7 @@ export class NavigationService {
     if (!this.driver || !this.route) return;
     this.driver.stopNavigation();
     this.driver.previewRoute(this.route);
-    this.driver.setCameraState("overview");
+    this.setCameraState("overview");
     this.navigating = false;
     this.state = routeOverview(this.route);
     this.notifyProgress();
@@ -89,7 +94,7 @@ export class NavigationService {
     if (!this.driver) return;
     this.driver.stopNavigation();
     this.driver.previewRoute(null);
-    this.driver.setCameraState("overview");
+    this.setCameraState("overview");
     if (this.route) this.driver.releaseRoute(this.route);
     this.route = null;
     this.navigating = false;
@@ -98,7 +103,27 @@ export class NavigationService {
   }
 
   setCameraState(state: CameraState): void {
+    this.cameraState = state;
     this.driver?.setCameraState(state);
+    this.notifyCameraState();
+  }
+
+  onCameraStateChange(callback: CameraStateCallback): () => void {
+    this.cameraCallbacks.push(callback);
+    if (!this.unsubscribeCameraDriver && this.driver) {
+      this.unsubscribeCameraDriver = this.driver.subscribeCameraState((state) => {
+        this.cameraState = state;
+        this.notifyCameraState();
+      });
+    }
+    callback(this.cameraState);
+    return () => {
+      this.cameraCallbacks = this.cameraCallbacks.filter((item) => item !== callback);
+      if (this.cameraCallbacks.length === 0) {
+        this.unsubscribeCameraDriver?.();
+        this.unsubscribeCameraDriver = null;
+      }
+    };
   }
 
   onRouteProgress(callback: RouteProgressCallback): () => void {
@@ -121,6 +146,10 @@ export class NavigationService {
   private notifyProgress(): void {
     const current = this.getState();
     this.callbacks.forEach((callback) => callback(current));
+  }
+
+  private notifyCameraState(): void {
+    this.cameraCallbacks.forEach((callback) => callback(this.cameraState));
   }
 }
 

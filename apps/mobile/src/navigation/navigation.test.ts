@@ -13,6 +13,7 @@ const route: Route = {
 
 function makeDriver() {
   let onProgress: ((state: NavigationState) => void) | undefined;
+  let onCameraState: ((state: "following" | "overview" | "idle") => void) | undefined;
   const driver: NavigationDriver = {
     requestRoute: vi.fn().mockResolvedValue(route),
     startNavigation: vi.fn().mockResolvedValue(undefined),
@@ -20,6 +21,12 @@ function makeDriver() {
     previewRoute: vi.fn(),
     releaseRoute: vi.fn(),
     setCameraState: vi.fn(),
+    subscribeCameraState: vi.fn((callback) => {
+      onCameraState = callback;
+      return () => {
+        onCameraState = undefined;
+      };
+    }),
     subscribeProgress: vi.fn((callback) => {
       onProgress = callback;
       return () => {
@@ -27,7 +34,11 @@ function makeDriver() {
       };
     }),
   };
-  return { driver, emitProgress: (state: NavigationState) => onProgress?.(state) };
+  return {
+    driver,
+    emitProgress: (state: NavigationState) => onProgress?.(state),
+    emitCameraState: (state: "following" | "overview" | "idle") => onCameraState?.(state),
+  };
 }
 
 describe("NavigationService", () => {
@@ -97,6 +108,20 @@ describe("NavigationService", () => {
     expect(service.getState().distanceRemainingMeters).toBe(3200);
     unsubscribe();
     expect(driver.subscribeProgress).toHaveBeenCalledOnce();
+  });
+
+  it("tracks camera state changes from navigation gestures", () => {
+    const { driver, emitCameraState } = makeDriver();
+    const service = new NavigationService(driver);
+    const listener = vi.fn();
+    const unsubscribe = service.onCameraStateChange(listener);
+
+    expect(listener).toHaveBeenLastCalledWith("overview");
+    emitCameraState("idle");
+    expect(listener).toHaveBeenLastCalledWith("idle");
+    service.setCameraState("following");
+    expect(driver.setCameraState).toHaveBeenCalledWith("following");
+    unsubscribe();
   });
 
   it("surfaces missing driver and route errors instead of showing false success", async () => {

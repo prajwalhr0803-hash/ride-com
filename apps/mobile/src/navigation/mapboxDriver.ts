@@ -3,7 +3,7 @@ import Navigation, {
   type RouteProgressEvent,
   type RouteRequestOptions,
 } from "@rnmapbox/navigation";
-import type { RouteProgressCallback, NavigationDriver, Coordinate } from "./navigation";
+import type { CameraState, RouteProgressCallback, NavigationDriver, Coordinate } from "./navigation";
 import type { NavigationState, Route, TurnDirection, TurnInstruction } from "./types";
 
 export type MapboxNavigationApi = Pick<
@@ -14,6 +14,7 @@ export type MapboxNavigationApi = Pick<
   | "stopNavigation"
   | "previewRoute"
   | "setCameraState"
+  | "addCameraStateListener"
   | "addRouteProgressListener"
   | "addOffRouteListener"
   | "addArriveListener"
@@ -88,8 +89,13 @@ export class MapboxNavigationDriver implements NavigationDriver {
     if (!nativeRoute.isReleased) nativeRoute.release();
   }
 
-  setCameraState(state: "following" | "overview"): void {
+  setCameraState(state: CameraState): void {
     this.api.setCameraState(state);
+  }
+
+  subscribeCameraState(callback: (state: CameraState) => void): () => void {
+    const subscription = this.api.addCameraStateListener(callback);
+    return () => subscription.remove();
   }
 
   subscribeProgress(callback: RouteProgressCallback): () => void {
