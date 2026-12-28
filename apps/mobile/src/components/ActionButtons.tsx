@@ -1,5 +1,5 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Play, StopCircle, MapPin, Download } from "lucide-react";
+import { Icon } from "./Icon";
 import { SosButton } from "./SosButton";
 
 interface ActionButtonsProps {
@@ -25,9 +25,9 @@ export function ActionButtons({
         onPress={onToggleTracking}
       >
         {tracking ? (
-          <StopCircle size={18} strokeWidth={2.5} color="#ff7a59" />
+          <Icon name="StopCircle" size={18} color="#ff7a59" />
         ) : (
-          <Play size={18} strokeWidth={2.5} color="#f4f5f7" />
+          <Icon name="Play" size={18} color="#f4f5f7" />
         )}
         <Text style={styles.buttonText}>
           {tracking ? "Stop tracking" : "Start tracking"}
@@ -38,7 +38,7 @@ export function ActionButtons({
         activeOpacity={0.8}
         onPress={onPullover}
       >
-        <MapPin size={18} strokeWidth={2} color="#f4f5f7" />
+        <Icon name="MapPin" size={18} color="#f4f5f7" />
         <Text style={styles.buttonText}>Pull over</Text>
       </TouchableOpacity>
       <SosButton onSos={onSos} />
@@ -47,7 +47,7 @@ export function ActionButtons({
         activeOpacity={0.8}
         onPress={onDownloadOffline}
       >
-        <Download size={18} strokeWidth={2} color="#f4f5f7" />
+        <Icon name="Download" size={18} color="#f4f5f7" />
         <Text style={styles.buttonText}>Download offline</Text>
       </TouchableOpacity>
     </View>

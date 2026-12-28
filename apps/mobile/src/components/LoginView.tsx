@@ -1,5 +1,5 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { User } from "lucide-react";
+import { Icon } from "./Icon";
 
 interface LoginViewProps {
   onGoogleLogin: () => void;
@@ -32,7 +32,7 @@ export function LoginView({
     <View style={styles.root}>
       <View style={styles.card}>
         <View style={styles.brandBlock}>
-          <User size={28} strokeWidth={2} color="#f4f5f7" />
+          <Icon name="User" size={28} color="#f4f5f7" />
           <Text style={styles.brand}>RideCom</Text>
           <Text style={styles.brandSub}>Group rides. Live tracking. Stops.</Text>
         </View>

@@ -6,6 +6,15 @@ afterEach(cleanup);
 
 const queued: unknown[] = [];
 
+vi.mock("expo-sqlite", () => ({
+  openDatabaseSync: vi.fn(() => ({
+    execSync: vi.fn(),
+    closeSync: vi.fn(),
+    getAllSync: vi.fn(() => []),
+    runSync: vi.fn(),
+  })),
+}));
+
 vi.mock("./src/api/apiClient", () => ({
   ApiClient: class {
     async loginGoogle() {

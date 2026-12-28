@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import { Fuel, Wine, Bed, MapPin, ChevronRight } from "lucide-react";
+import { Icon, type IconName } from "./Icon";
 import { stopIconName, stopColor } from "../route/route";
 import { stopListPanelStyles } from "./StopListPanel.styles";
 
@@ -23,16 +23,16 @@ interface StopListPanelProps {
   error?: string;
 }
 
-const ICON_COMPONENTS: Record<string, React.ElementType> = {
-  Fuel,
-  Wine,
-  Bed,
-  MapPin,
+const ICON_NAMES: Record<string, IconName> = {
+  fuel: "Fuel",
+  wine: "Wine",
+  bed: "Bed",
+  map: "MapPin",
 };
 
 function StopIcon({ type }: { type: string }) {
-  const Icon = ICON_COMPONENTS[stopIconName(type)] || MapPin;
-  return <Icon size={14} strokeWidth={2.5} color="#ffffff" />;
+  const name = ICON_NAMES[stopIconName(type)] ?? "MapPin";
+  return <Icon name={name} size={14} color="#ffffff" />;
 }
 
 export function StopListPanel({
@@ -56,7 +56,7 @@ export function StopListPanel({
     <View style={styles.panel}>
       {onClose && (
         <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-          <MapPin size={20} strokeWidth={2} color="#a6adb5" />
+          <Icon name="MapPin" size={20} color="#a6adb5" />
         </TouchableOpacity>
       )}
       <View style={styles.headerRow}>
@@ -97,7 +97,7 @@ export function StopListPanel({
             <View style={styles.orderBadge}>
               <Text style={styles.orderBadgeText}>{stop.order + 1}</Text>
             </View>
-            <ChevronRight size={14} strokeWidth={2} color="#a6adb5" />
+            <Icon name="ChevronRight" size={14} color="#a6adb5" />
           </TouchableOpacity>
         ))
       )}

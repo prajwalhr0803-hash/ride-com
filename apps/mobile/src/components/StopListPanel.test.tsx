@@ -34,12 +34,10 @@ vi.mock("react-native", () => ({
   StyleSheet: { create: (styles: unknown) => styles },
 }));
 
-vi.mock("lucide-react", () => ({
-  Fuel: () => <span>FuelIcon</span>,
-  Wine: () => <span>WineIcon</span>,
-  Bed: () => <span>BedIcon</span>,
-  MapPin: () => <span>MapPinIcon</span>,
-  ChevronRight: () => <span>ChevronIcon</span>,
+vi.mock("./Icon", () => ({
+  Icon: ({ name, children }: { name?: string; children?: ReactNode }) => (
+    <span data-testid={`icon-${name}`}>{children ?? name}</span>
+  ),
 }));
 
 import { StopListPanel } from "./StopListPanel";

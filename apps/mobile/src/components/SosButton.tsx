@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { AlertCircle } from "lucide-react";
+import { Icon } from "./Icon";
 
 const COUNTDOWN_SECONDS = 5;
 
@@ -76,7 +76,7 @@ export function SosButton({ onSos, counting: propCounting, secondsLeft: propSeco
       }}
     >
       <View style={styles.labelContainer}>
-        <AlertCircle size={16} strokeWidth={2.5} color="#ffffff" />
+        <Icon name="AlertCircle" size={16} color="#ffffff" />
         <Text style={styles.label}>
           {isCounting ? `SOS in ${displaySeconds}s` : "SOS"}
         </Text>
