@@ -21,6 +21,26 @@ export interface PulloverRequest {
   accuracyM?: number;
 }
 
+/** One stop on a ride (matches api StopOutput). */
+export interface Stop {
+  id: string;
+  rideId: string;
+  placeId: string | null;
+  type: string;
+  lat: number;
+  lng: number;
+  addedBy: string;
+  createdAt: number;
+}
+
+/** Body for POST /rides/{id}/stops. */
+export interface CreateStopInput {
+  lat: number;
+  lng: number;
+  type: string;
+  placeId?: string;
+}
+
 type FetchFn = typeof fetch;
 
 /** HTTP client for the RideCom API (auth, rides, sync, pullover). */
@@ -83,22 +103,49 @@ export class ApiClient {
     return this.post(`/rides/${rideId}/pullover`, token, input);
   }
 
-  private async post<T>(
+  /** List all stops for a ride, oldest first. */
+  async listStops(token: string, rideId: string): Promise<Stop[]> {
+    return this.get<Stop[]>(`/rides/${rideId}/stops`, token);
+  }
+
+  /** Add a stop suggested by the rider (uses the latest GPS fix for lat/lng). */
+  async addStop(
+    token: string,
+    rideId: string,
+    input: CreateStopInput,
+  ): Promise<Stop> {
+    return this.post<Stop>(`/rides/${rideId}/stops`, token, input);
+  }
+
+  private async get<T>(path: string, token: string | null): Promise<T> {
+    return this.request<T>("GET", path, token, null);
+  }
+
+  private async request<T>(
+    method: "GET" | "POST",
     path: string,
     token: string | null,
     body: unknown,
   ): Promise<T> {
     const response = await this.fetchFn(`${this.baseUrl}${path}`, {
-      method: "POST",
+      method,
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify(body),
+      ...(body ? { body: JSON.stringify(body) } : {}),
     });
     if (!response.ok) {
       throw new Error(`Request failed: ${response.status}`);
     }
     return (await response.json()) as T;
+  }
+
+  private async post<T>(
+    path: string,
+    token: string | null,
+    body: unknown,
+  ): Promise<T> {
+    return this.request("POST", path, token, body);
   }
 }
