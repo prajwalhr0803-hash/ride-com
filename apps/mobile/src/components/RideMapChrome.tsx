@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BottomSheet, Host } from "@expo/ui";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,8 +20,6 @@ interface RideMapChromeProps {
   error?: string;
   onAddStop: (input: { lat: number; lng: number; type: string; label?: string }) => void;
   onSelectStop: (stop: { lat: number; lng: number }) => void;
-  onToggleStopMode: () => void;
-  stopMode: boolean;
 }
 
 /** Keeps the brand, map status and stops controls above the live map. */
@@ -37,12 +35,36 @@ export function RideMapChrome({
   error = "",
   onAddStop,
   onSelectStop,
-  onToggleStopMode,
-  stopMode,
 }: RideMapChromeProps) {
   const insets = useSafeAreaInsets();
   const [stopsPresented, setStopsPresented] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+  const [toastVisible, setToastVisible] = useState(false);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stops = routeWaypoints(routePlan);
+
+  const showToast = (message: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToastMessage(message);
+    setToastVisible(true);
+    toastTimer.current = setTimeout(() => {
+      setToastVisible(false);
+      setTimeout(() => setToastMessage(""), 300);
+      toastTimer.current = null;
+    }, 3500);
+  };
+
+  useEffect(() => {
+    const next = (actionStatus || packStatus || error || "").trim();
+    if (next) showToast(next);
+  }, [actionStatus, packStatus, error]);
+
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    []
+  );
 
   return (
     <View pointerEvents="box-none" style={styles.root}>
@@ -55,14 +77,6 @@ export function RideMapChrome({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={stopMode ? "Stop adding stops" : "Add stop"}
-          onPress={onToggleStopMode}
-          style={[styles.mapControlButton, stopMode && styles.stopModeActive]}
-        >
-          <Icon name={stopMode ? "Close" : "MapPin"} size={20} color={colors.foreground} />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
           accessibilityLabel="Open route stops list"
           onPress={() => setStopsPresented(true)}
           style={styles.mapControlButton}
@@ -71,11 +85,14 @@ export function RideMapChrome({
         </Pressable>
       </View>
 
-      {(actionStatus || packStatus || error) && (
-        <View style={[styles.statusStack, { bottom: 220 + insets.bottom }]}>
-          {[actionStatus, packStatus, error].filter(Boolean).map((message) => (
-            <Text key={message} style={styles.statusText}>{message}</Text>
-          ))}
+      {toastMessage && (
+        <View
+          style={[
+            styles.toast,
+            { bottom: 70 + insets.bottom, opacity: toastVisible ? 1 : 0 },
+          ]}
+        >
+          <Text style={styles.toastText}>{toastMessage}</Text>
         </View>
       )}
       {position && (
@@ -133,20 +150,27 @@ const styles = StyleSheet.create({
     backgroundColor: colors.destructive,
     borderColor: colors.destructive,
   },
-  statusStack: {
+  toast: {
     position: "absolute",
-    left: spacing[4],
-    right: spacing[4],
-    gap: spacing[1],
-  },
-  statusText: {
-    color: colors.foreground,
+    left: "50%",
+    transform: [{ translateX: "-50%" }],
     backgroundColor: colors.card,
-    paddingHorizontal: spacing[3],
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing[4],
     paddingVertical: spacing[2],
-    borderRadius: radii.md,
-    overflow: "hidden",
-    fontSize: fontSizes.xs,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    boxShadow: "0 6px 18px rgba(0, 0, 0, 0.3)",
+    zIndex: 40,
+  },
+  toastText: {
+    color: colors.foreground,
+    fontSize: fontSizes.sm,
+    fontWeight: "600",
+    textAlign: "center",
   },
   gpsMeta: {
     position: "absolute",

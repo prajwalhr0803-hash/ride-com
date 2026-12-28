@@ -167,6 +167,7 @@ export function MainView({
               onAddStop({ lat: coordinate.lat, lng: coordinate.lng, type: "custom", label: "Stop" });
               setStopMode(false);
             }}
+            onToggleStopMode={() => setStopMode((prev) => !prev)}
             onSearchResultPress={(coordinate) => {
               selectDestination(coordinate);
               setNavigationActive(false);
@@ -195,8 +196,6 @@ export function MainView({
           navigationControlsTop={navigationControlsTop}
           onAddStop={onAddStop}
           onSelectStop={(stop) => setFocusedCoordinate([stop.lng, stop.lat])}
-          onToggleStopMode={() => setStopMode((prev) => !prev)}
-          stopMode={stopMode}
         />
 
         {(navigationActive || plannedRoute || planning) && (

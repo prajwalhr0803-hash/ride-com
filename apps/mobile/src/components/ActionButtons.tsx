@@ -1,4 +1,5 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fontSizes, radii, spacing } from "../design/styles";
 import { Icon } from "./Icon";
 import { SosButton } from "./SosButton";
@@ -14,8 +15,9 @@ export function ActionButtons({
   onPullover,
   onDownloadOffline,
 }: ActionButtonsProps) {
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { bottom: spacing[4] + insets.bottom }]}>
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel="Pull over"
@@ -30,12 +32,11 @@ export function ActionButtons({
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel="Download offline"
-        style={[styles.button, styles.downloadButton]}
+        style={styles.button}
         activeOpacity={0.8}
         onPress={onDownloadOffline}
       >
-        <Icon name="Download" size={18} color={colors.foreground} />
-        <Text style={styles.downloadButtonText}>Download offline</Text>
+        <Icon name="Download" size={20} color={colors.foreground} />
       </TouchableOpacity>
     </View>
   );
@@ -44,7 +45,7 @@ export function ActionButtons({
 const styles = StyleSheet.create({
   container: {
     position: "absolute",
-    bottom: 120,
+    bottom: spacing[4],
     left: spacing[4],
     right: spacing[4],
     flexDirection: "row",
@@ -69,25 +70,6 @@ const styles = StyleSheet.create({
     minWidth: 72,
   },
   buttonText: {
-    color: colors.foreground,
-    fontSize: fontSizes.xs,
-    fontWeight: "600",
-    marginTop: spacing[1],
-    textAlign: "center",
-  },
-  downloadButton: {
-    flex: 1,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    paddingVertical: spacing[2],
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 56,
-    minWidth: 72,
-  },
-  downloadButtonText: {
     color: colors.foreground,
     fontSize: fontSizes.xs,
     fontWeight: "600",

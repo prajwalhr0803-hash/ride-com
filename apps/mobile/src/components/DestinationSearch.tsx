@@ -9,7 +9,10 @@ interface DestinationSearchProps {
   query: string;
   onQueryChange: (query: string) => void;
   onResultPress: (coordinate: Coordinate) => void;
+  onAddStop?: (coordinate: Coordinate, label: string) => void;
   onClose: () => void;
+  stopMode?: boolean;
+  onToggleStopMode?: () => void;
 }
 
 /** Destination search bar + results overlay, always visible above the map
@@ -19,23 +22,36 @@ export function DestinationSearch({
   query,
   onQueryChange,
   onResultPress,
+  onAddStop,
   onClose,
+  stopMode = false,
+  onToggleStopMode,
 }: DestinationSearchProps) {
   const { results, loading, complete, error, retry } = usePlaceSearch(accessToken, query);
 
   return (
     <View style={[styles.root, { top: spacing[2] }]}>
       <View style={styles.searchContainer}>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search destination…"
-          value={query}
-          onChangeText={onQueryChange}
-          placeholderTextColor={colors.mutedForeground}
-          autoCorrect={false}
-          autoCapitalize="words"
-          returnKeyType="done"
-        />
+        <View style={styles.searchWrapper}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search destination…"
+            value={query}
+            onChangeText={onQueryChange}
+            placeholderTextColor={colors.mutedForeground}
+            autoCorrect={false}
+            autoCapitalize="words"
+            returnKeyType="done"
+          />
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={stopMode ? "Stop adding stops" : "Add stop"}
+            style={styles.pinInside}
+            onPress={onToggleStopMode}
+          >
+            <Icon name={stopMode ? "Close" : "MapPin"} size={20} color={stopMode ? colors.destructiveForeground : colors.primary} />
+          </TouchableOpacity>
+        </View>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Clear search"
@@ -57,6 +73,11 @@ export function DestinationSearch({
               accessibilityRole="button"
               accessibilityLabel={`Go to ${result.label}`}
               onPress={() => {
+                if (onAddStop) {
+                  onAddStop(result.coordinate, result.label);
+                  onClose();
+                  return;
+                }
                 onResultPress(result.coordinate);
                 onClose();
               }}
@@ -98,7 +119,8 @@ const styles = StyleSheet.create({
     right: spacing[8] + spacing[8],
     zIndex: 30,
   },
-  searchContainer: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
+  searchContainer: { position: "relative", flexDirection: "row", alignItems: "center", gap: spacing[2] },
+  searchWrapper: { position: "relative", flex: 1 },
   searchInput: {
     flex: 1,
     backgroundColor: colors.input,
@@ -108,8 +130,18 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     fontSize: fontSizes.base,
     paddingHorizontal: spacing[4],
+    paddingRight: spacing[8],
     paddingVertical: spacing[3],
     height: 56,
+  },
+  pinInside: {
+    position: "absolute",
+    right: spacing[2],
+    top: spacing[1],
+    bottom: spacing[1],
+    width: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   closeSearch: {
     width: 44,

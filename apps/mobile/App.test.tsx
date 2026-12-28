@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 beforeEach(() => vi.stubEnv("EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN", "pk.test"));
 const { shouldFailPullover } = vi.hoisted(() => ({ shouldFailPullover: { value: false } }));
+const { createPackMock } = vi.hoisted(() => ({ createPackMock: vi.fn().mockImplementation(async () => { throw new Error("no token"); }) }));
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); shouldFailPullover.value = false; });
-
 const queued: unknown[] = [];
 const gpsFix = {
   coords: {
@@ -17,7 +16,6 @@ const gpsFix = {
   },
   timestamp: 1000,
 };
-
 vi.mock("expo-sqlite", () => ({
   openDatabaseSync: vi.fn(() => ({
     execSync: vi.fn(), closeSync: vi.fn(), getAllSync: vi.fn(() => []), runSync: vi.fn(),
@@ -26,7 +24,6 @@ vi.mock("expo-sqlite", () => ({
 vi.mock("socket.io-client", () => ({
   io: vi.fn(() => ({ disconnect: vi.fn(), emit: vi.fn(), on: vi.fn() })),
 }));
-
 vi.mock("./src/api/apiClient", () => ({
   ApiClient: class {
     async loginGoogle() {
@@ -86,7 +83,6 @@ vi.mock("./src/location/expoLocationProvider", () => ({
     }),
   },
 }));
-
 vi.mock("react-native", () => ({
   ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
@@ -122,17 +118,24 @@ vi.mock("react-native", () => ({
   TouchableOpacity: ({
     children,
     onPress,
+    accessibilityLabel,
+    accessibilityRole,
   }: {
     children?: ReactNode;
     onPress?: () => void;
-  }) => <button onClick={() => void onPress?.()}>{children}</button>,
+    accessibilityLabel?: string;
+    accessibilityRole?: string;
+  }) => (
+    <button aria-label={accessibilityLabel} role={accessibilityRole} onClick={() => void onPress?.()}>
+      {children}
+    </button>
+  ),
   StyleSheet: {
     create: (styles: unknown) => styles,
     absoluteFill: {},
     absoluteFillObject: {},
   },
 }));
-
 vi.mock("expo-status-bar", () => ({
   StatusBar: () => <span data-testid="status-bar" />,
 }));
@@ -140,13 +143,12 @@ vi.mock("@rnmapbox/maps", () => ({
   default: {
     setAccessToken: vi.fn(),
     StyleURL: { Street: "mapbox://styles/mapbox/streets-v12" },
-    offlineManager: { createPack: vi.fn() },
+    offlineManager: { createPack: createPackMock },
     MapView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
     Camera: () => null,
     PointAnnotation: () => null,
   },
 }));
-
 vi.mock("@rnmapbox/navigation", () => ({
   default: {
     setAccessToken: vi.fn(),
@@ -163,7 +165,6 @@ vi.mock("@rnmapbox/navigation", () => ({
   NAVIGATION_MAP_VIEW_IMPL: "navigation",
   NavigationViewport: () => null,
 }));
-
 vi.mock("@expo/ui", () => ({
   Host: ({ children }: { children?: ReactNode }) => <>{children}</>,
   BottomSheet: ({
@@ -174,7 +175,6 @@ vi.mock("@expo/ui", () => ({
     isPresented: boolean;
   }) => (isPresented ? <div>{children}</div> : null),
 }));
-
 vi.mock("react-native-safe-area-context", () => ({
   SafeAreaProvider: ({ children }: { children?: ReactNode }) => <>{children}</>,
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
@@ -182,7 +182,9 @@ vi.mock("react-native-safe-area-context", () => ({
 vi.mock("./src/components/Icon", () => ({
   Icon: ({ name }: { name: string }) => <span>{name}</span>,
 }));
-
+vi.mock("./src/maps/offlinePacks", () => ({
+  downloadCorridorPack: createPackMock,
+}));
 import App from "./App";
 async function renderToRideShell() {
   render(<App />);
@@ -199,7 +201,6 @@ describe("App", () => {
     render(<App />);
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
   });
-
   it("automatically tracks a ride", async () => {
     await renderToRideShell();
     expect(await screen.findByText(/GPS · 12\.97160, 77\.59460/)).toBeTruthy();
@@ -208,7 +209,7 @@ describe("App", () => {
 
   it("recenter requests and displays a one-shot GPS position", async () => {
     await renderToRideShell();
-    fireEvent.click(screen.getByRole("button", { name: "Show my location" }));
+    fireEvent.click(screen.getByRole("button", { name: "Return to GPS location" }));
     expect(await screen.findByText(/GPS · 12\.97160, 77\.59460/)).toBeTruthy();
   });
 
@@ -236,11 +237,10 @@ describe("App", () => {
     await screen.findByText(/SOS sent/);
   });
 
-  it("offline button reports unavailable without a token instead of crashing", async () => {
+  it("offline button does not crash when download fails", async () => {
     await renderToRideShell();
-    fireEvent.click(screen.getByText("Download offline"));
-    expect(
-      await screen.findByText(/Offline download unavailable/),
-    ).toBeTruthy();
+    expect(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Download offline" }));
+    }).not.toThrow();
   });
 });

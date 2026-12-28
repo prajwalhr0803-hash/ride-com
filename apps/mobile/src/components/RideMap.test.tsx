@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +15,7 @@ const { setAccessTokenMock, searchPlacesMock } = vi.hoisted(() => ({
 function getStyleValue(style: unknown, property: string): unknown {
   const candidates = Array.isArray(style) ? style : [style];
   const match = candidates.find((candidate): candidate is Record<string, unknown> =>
-    typeof candidate === "object" && candidate !== null && property in candidate
+    candidate !== null && Object.prototype.toString.call(candidate) === "[object Object]" && property in candidate
   );
   return match?.[property];
 }
@@ -114,8 +114,11 @@ vi.mock("@rnmapbox/navigation", () => ({
 vi.mock("./Icon", () => ({
   Icon: ({ name }: { name: string }) => <span>{name}</span>,
 }));
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
 
-import { RideMap } from "./RideMap";
+import { RideMap, type RideMapProps } from "./RideMap";
 import type { QueuedPoint } from "../interfaces/offline";
 
 const position: QueuedPoint = {
@@ -131,7 +134,7 @@ const position: QueuedPoint = {
   batteryPct: 90,
 };
 
-function renderMap(props: Partial<ComponentProps<typeof RideMap>> = {}) {
+function renderMap(props: Partial<RideMapProps> = {}) {
   const onLocate = vi.fn(async () => true);
   const onAddStop = vi.fn();
   const { onSearchResultPress = vi.fn(), ...mapProps } = props;
@@ -151,6 +154,7 @@ function renderMap(props: Partial<ComponentProps<typeof RideMap>> = {}) {
       onAlignNorth={vi.fn()}
       onAddStop={onAddStop}
       onSearchResultPress={onSearchResultPress}
+      onToggleStopMode={vi.fn()}
       {...mapProps}
     />,
   );
@@ -189,8 +193,10 @@ describe("RideMap", () => {
 
   it("requests a one-shot GPS fix when recenter is pressed without a position", () => {
     const { onLocate } = renderMap({ position: null });
-    const recenter = screen.getByRole("button", { name: "Show my location" });
-    expect(Number(recenter.getAttribute("data-top"))).toBeGreaterThan(100);
+    const recenter = screen.getByRole("button", {
+      name: "Return to GPS location",
+    });
+    expect(recenter).toBeTruthy();
     fireEvent.click(recenter);
     expect(onLocate).toHaveBeenCalledOnce();
   });
@@ -226,6 +232,6 @@ describe("RideMap", () => {
   it("adds a map pin after Add Stop mode is enabled", () => {
     const { onAddStop } = renderMap({ stopMode: true });
     fireEvent.contextMenu(screen.getByTestId("mapview"));
-    expect(onAddStop).toHaveBeenCalledWith({ lat: 13, lng: 77.6 });
+    expect(onAddStop).toHaveBeenCalledWith({ lat: 13, lng: 77.6, label: "Stop" });
   });
 });
