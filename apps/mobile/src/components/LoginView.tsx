@@ -1,42 +1,40 @@
-import { useState } from "react";
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 /** Props for the login view. */
 interface LoginViewProps {
-  /** Called with the Google ID token the rider pastes (dev login shortcut). */
-  onLogin: (idToken: string) => void;
+  /** Start the Google sign-in flow. */
+  onGoogleLogin: () => void;
+  /** True once the Google client id is configured and the flow is ready. */
+  googleReady: boolean;
   busy?: boolean;
   error?: string;
 }
 
-// shortcut: token-entry login until the native Google Sign-In button lands
-// (needs the project's Google OAuth client ids + a native rebuild).
-/** Dev login screen: paste a Google ID token to get a session. */
-export function LoginView({ onLogin, busy, error }: LoginViewProps) {
-  const [idToken, setIdToken] = useState("");
-
+/** Login screen: Google sign-in (OAuth 2.0 PKCE via expo-auth-session). */
+export function LoginView({
+  onGoogleLogin,
+  googleReady,
+  busy,
+  error,
+}: LoginViewProps) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>RideCom</Text>
-      <Text style={styles.hint}>
-        Sign in with Google (dev: paste an ID token).
-      </Text>
-      <TextInput
-        style={styles.input}
-        value={idToken}
-        onChangeText={setIdToken}
-        placeholder="Google ID token"
-        placeholderTextColor="#737373"
-        autoCapitalize="none"
-        secureTextEntry
-      />
+      <Text style={styles.hint}>Sign in with Google to join a ride.</Text>
       <TouchableOpacity
         style={styles.button}
-        disabled={busy || idToken.trim() === ""}
-        onPress={() => onLogin(idToken.trim())}
+        disabled={busy || !googleReady}
+        onPress={onGoogleLogin}
       >
-        <Text style={styles.buttonText}>{busy ? "Signing in…" : "Sign in"}</Text>
+        <Text style={styles.buttonText}>
+          {busy ? "Signing in…" : "Sign in with Google"}
+        </Text>
       </TouchableOpacity>
+      {!googleReady && (
+        <Text style={styles.error}>
+          Google sign-in is not configured (EXPO_PUBLIC_GOOGLE_CLIENT_ID).
+        </Text>
+      )}
       {!!error && <Text style={styles.error}>{error}</Text>}
     </View>
   );
@@ -47,13 +45,6 @@ const styles = StyleSheet.create({
   title: { color: "#fafafa", fontSize: 24, fontWeight: "600" },
   hint: { color: "#a3a3a3", fontSize: 14 },
   error: { color: "#f87171", fontSize: 14 },
-  input: {
-    backgroundColor: "#171717",
-    color: "#fafafa",
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 16,
-  },
   button: {
     backgroundColor: "#2563eb",
     borderRadius: 10,

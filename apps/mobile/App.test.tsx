@@ -36,6 +36,16 @@ vi.mock("./src/api/apiClient", () => ({
   },
 }));
 
+vi.mock("./src/auth/useGoogleIdToken", () => ({
+  useGoogleIdToken: (
+    _clientId: string,
+    onIdToken: (idToken: string) => void,
+  ) => ({
+    ready: true,
+    promptAsync: async () => onIdToken("google-id-token"),
+  }),
+}));
+
 vi.mock("./src/utils/offlineStore", () => ({
   QueueStore: class {
     init() {}
@@ -135,10 +145,7 @@ import App from "./App";
 
 async function renderToRideShell() {
   render(<App />);
-  fireEvent.change(screen.getByPlaceholderText("Google ID token"), {
-    target: { value: "id-token" },
-  });
-  fireEvent.click(screen.getByText("Sign in"));
+  fireEvent.click(screen.getByText("Sign in with Google"));
   fireEvent.change(
     await screen.findByPlaceholderText("New ride join code"),
     { target: { value: "ABC123" } },
@@ -150,7 +157,7 @@ async function renderToRideShell() {
 describe("App", () => {
   it("shows the login screen before anything else", () => {
     render(<App />);
-    expect(screen.getByText("Sign in")).toBeTruthy();
+    expect(screen.getByText("Sign in with Google")).toBeTruthy();
     expect(screen.queryByText("Start tracking")).toBeNull();
   });
 

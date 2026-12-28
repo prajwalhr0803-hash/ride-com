@@ -8,8 +8,11 @@
   `POST /rides`, `POST /rides/{id}/join`, `POST /rides/{id}/sync` (strips
   ride/user ids from queued points) and `POST /rides/{id}/pullover`.
   Base URL from `EXPO_PUBLIC_API_URL` (default `http://localhost:3000`).
-- `apps/mobile/src/components/LoginView.tsx`: dev login screen — paste a
-  Google ID token to get a session.
+- `apps/mobile/src/components/LoginView.tsx`: login screen with a
+  **Sign in with Google** button (OAuth 2.0 PKCE via expo-auth-session;
+  `src/auth/useGoogleIdToken.ts` exchanges the flow result for an ID token,
+  using `EXPO_PUBLIC_GOOGLE_CLIENT_ID` — the same public client id the API
+  verifies against its `GOOGLE_CLIENT_ID`).
 - `apps/mobile/src/components/RideSetupView.tsx`: create a ride with a join
   code (caller becomes lead) or join an existing ride by id.
 - `apps/mobile/App.tsx`: three-step shell (login → ride setup → ride).
@@ -42,8 +45,11 @@
 
 ## Follow-up (not in this commit)
 
-- Native Google Sign-In button (needs project Google OAuth client ids and
-  a native rebuild; until then the ID-token entry is the dev shortcut).
+- On-device Google sign-in verification: the OAuth redirect URI
+  (`ridecom://…`) must be registered for the Google client, and the dev
+  APK needs a rebuild for the new auth/web-browser native modules.
+  If `redirect_uri_mismatch` appears, register the redirect in Google
+  Cloud Console or switch to an Android client id + native sign-in.
 - Persist the session in secure storage instead of memory.
 - SOS endpoint + hold-to-trigger mobile button (no API exists yet).
 - Mobile stops UI on top of the stops API.

@@ -7,21 +7,6 @@ afterEach(cleanup);
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
-  TextInput: ({
-    value,
-    onChangeText,
-    placeholder,
-  }: {
-    value?: string;
-    onChangeText?: (text: string) => void;
-    placeholder?: string;
-  }) => (
-    <input
-      placeholder={placeholder}
-      value={value}
-      onChange={(event) => onChangeText?.(event.target.value)}
-    />
-  ),
   TouchableOpacity: ({
     children,
     onPress,
@@ -41,23 +26,27 @@ vi.mock("react-native", () => ({
 import { LoginView } from "./LoginView";
 
 describe("LoginView", () => {
-  it("submits the trimmed token on Sign in", () => {
-    const onLogin = vi.fn();
-    render(<LoginView onLogin={onLogin} />);
-    fireEvent.change(screen.getByPlaceholderText("Google ID token"), {
-      target: { value: "  abc123  " },
-    });
-    fireEvent.click(screen.getByText("Sign in"));
-    expect(onLogin).toHaveBeenCalledWith("abc123");
+  it("starts Google sign-in on tap", () => {
+    const onGoogleLogin = vi.fn();
+    render(<LoginView onGoogleLogin={onGoogleLogin} googleReady />);
+    fireEvent.click(screen.getByText("Sign in with Google"));
+    expect(onGoogleLogin).toHaveBeenCalledTimes(1);
   });
 
-  it("disables Sign in while busy and shows errors", () => {
-    render(<LoginView onLogin={vi.fn()} busy error="Login failed" />);
+  it("disables the button and explains when not configured", () => {
+    render(<LoginView onGoogleLogin={vi.fn()} googleReady={false} />);
+    const button = screen
+      .getByText("Sign in with Google")
+      .closest("button") as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.getByText(/not configured/)).toBeTruthy();
+  });
+
+  it("shows busy state and errors", () => {
+    render(
+      <LoginView onGoogleLogin={vi.fn()} googleReady busy error="Login failed" />,
+    );
     expect(screen.getByText("Signing in…")).toBeTruthy();
-    expect(
-      (screen.getByText("Signing in…").closest("button") as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
     expect(screen.getByText("Login failed")).toBeTruthy();
   });
 });
