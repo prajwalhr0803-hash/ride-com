@@ -22,14 +22,47 @@ const TURN_ICONS: Record<TurnDirection, IconName> = {
   arrive: "Flag",
 };
 
-/** Compact turn and remaining-distance guidance panel. */
+const ARROW_LABELS: Record<TurnDirection, string> = {
+  depart: "Proceed",
+  straight: "Keep straight",
+  slight_left: "Bear left",
+  left: "Turn left",
+  sharp_left: "Sharp left",
+  uturn_left: "Make a U-turn left",
+  uturn_right: "Make a U-turn right",
+  sharp_right: "Sharp right",
+  right: "Turn right",
+  slight_right: "Bear right",
+  arrive: "Arrive",
+};
+
+/** Google Maps turn card: green surface, oversized white arrow, tabular
+ *  distance, instruction + street, ETA pill. Replicated from GM3
+ *  nav_turn_card colors in UI_REFERENCE.md (#00654f / #00513e). */
 export function NavigationView({ state, timeSavedSeconds = 0 }: NavigationViewProps) {
   if (state.status === "idle") return null;
+
+  const icon: IconName =
+    state.status === "arrived"
+      ? "Flag"
+      : state.status === "off_route" || state.status === "rerouting"
+        ? "Route"
+        : state.nextTurn
+          ? TURN_ICONS[state.nextTurn.type]
+          : "ArrowUp";
+  const arrowLabel =
+    state.status === "arrived"
+      ? "Arrive"
+      : state.nextTurn
+        ? ARROW_LABELS[state.nextTurn.type]
+        : "Keep straight";
 
   if (state.status === "arrived") {
     return (
       <View style={styles.notice}>
-        <Icon name="Flag" size={20} color={colors.primary} />
+        <View style={styles.arrowBox}>
+          <Icon name="Flag" size={44} color={colors.destructiveForeground} />
+        </View>
         <Text style={styles.noticeText}>You have arrived</Text>
       </View>
     );
@@ -38,7 +71,9 @@ export function NavigationView({ state, timeSavedSeconds = 0 }: NavigationViewPr
   if (state.status === "off_route" || state.status === "rerouting") {
     return (
       <View style={styles.notice}>
-        <Icon name="Route" size={20} color={colors.destructive} />
+        <View style={styles.arrowBox}>
+          <Icon name="Route" size={44} color={colors.destructiveForeground} />
+        </View>
         <Text style={styles.noticeText}>
           {state.status === "rerouting" ? "Finding a better route" : "Off route — recalculating"}
         </Text>
@@ -47,39 +82,48 @@ export function NavigationView({ state, timeSavedSeconds = 0 }: NavigationViewPr
   }
 
   const nextTurn = state.nextTurn;
-  const icon = nextTurn ? TURN_ICONS[nextTurn.type] : "ArrowUp";
 
   return (
     <View style={styles.container}>
-      <View style={styles.headerRow}>
-        <Text style={styles.distance}>{formatDistance(state.distanceToNextTurnMeters)}</Text>
-        <View style={styles.routeMetrics}>
-          <Text style={styles.eta} selectable>
-            {`ETA ${formatArrivalTime(state.durationRemainingSeconds)}`}
+      <View style={styles.turnRow}>
+        <View
+          style={styles.arrowBox}
+          accessibilityLabel={arrowLabel}
+          accessible
+        >
+          <Icon name={icon} size={56} color={colors.destructiveForeground} />
+        </View>
+        <View style={styles.turnTextContainer}>
+          <Text style={styles.distance} selectable>
+            {formatDistance(state.distanceToNextTurnMeters)}
           </Text>
-          <Text style={styles.totalDistance} selectable>
-            {`${formatDistance(state.distanceRemainingMeters)} remaining · ${formatDuration(state.durationRemainingSeconds)}`}
-          </Text>
-          {timeSavedSeconds !== 0 && (
-            <Text style={styles.timeSaved}>{formatTimeDifference(timeSavedSeconds)}</Text>
+          {nextTurn && (
+            <>
+              <Text style={styles.turnInstruction} selectable>
+                {displayInstruction(nextTurn)}
+              </Text>
+              {nextTurn.streetName && (
+                <Text style={styles.turnStreet}>{nextTurn.streetName}</Text>
+              )}
+            </>
           )}
         </View>
       </View>
-      {nextTurn && (
-        <View style={styles.turnContainer}>
-          <View style={styles.turnIcon}>
-            <Icon name={icon} size={26} color={colors.primary} />
-          </View>
-          <View style={styles.turnTextContainer}>
-            <Text style={styles.turnInstruction} selectable>
-              {displayInstruction(nextTurn)}
-            </Text>
-            {nextTurn.streetName && (
-              <Text style={styles.turnStreet}>{nextTurn.streetName}</Text>
-            )}
-          </View>
-        </View>
-      )}
+      <View style={styles.etaPill}>
+        <Text style={styles.eta} selectable>
+          {`ETA ${formatArrivalTime(state.durationRemainingSeconds)}`}
+        </Text>
+        <Text style={styles.etaDot}>·</Text>
+        <Text style={styles.totalDistance} selectable>
+          {`${formatDistance(state.distanceRemainingMeters)} remaining · ${formatDuration(state.durationRemainingSeconds)}`}
+        </Text>
+        {timeSavedSeconds !== 0 && (
+          <>
+            <Text style={styles.etaDot}>·</Text>
+            <Text style={styles.timeSaved}>{formatTimeDifference(timeSavedSeconds)}</Text>
+          </>
+        )}
+      </View>
     </View>
   );
 }
@@ -118,59 +162,70 @@ const styles = StyleSheet.create({
     gap: spacing[3],
     padding: spacing[4],
     borderRadius: radii.xl,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.navTurn,
+    boxShadow: "0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3)",
   },
-  headerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: spacing[2],
-  },
-  routeMetrics: { alignItems: "flex-end", gap: spacing[1] },
-  distance: {
-    color: colors.foreground,
-    fontSize: fontSizes["2xl"],
-    fontWeight: "700",
-  },
-  eta: { color: colors.foreground, fontSize: fontSizes.sm, fontWeight: "700" },
-  totalDistance: {
-    color: colors.mutedForeground,
-    fontSize: fontSizes.xs,
-    textAlign: "right",
-  },
-  timeSaved: { color: colors.primary, fontSize: fontSizes.xs, fontWeight: "700" },
-  turnContainer: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
-  turnIcon: {
-    width: 44,
-    height: 44,
+  turnRow: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
+  arrowBox: {
+    width: 72,
+    height: 72,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radii.md,
-    backgroundColor: colors.secondary,
   },
   turnTextContainer: { flex: 1, gap: spacing[1] },
-  turnInstruction: {
-    color: colors.foreground,
-    fontSize: fontSizes.base,
-    fontWeight: "600",
+  distance: {
+    color: colors.destructiveForeground,
+    fontSize: fontSizes["4xl"],
+    fontWeight: "700",
+    lineHeight: 44,
+    fontVariant: ["tabular-nums"],
   },
-  turnStreet: { color: colors.mutedForeground, fontSize: fontSizes.sm },
+  turnInstruction: {
+    color: colors.destructiveForeground,
+    fontSize: fontSizes.xl,
+    fontWeight: "600",
+    lineHeight: 26,
+  },
+  turnStreet: { color: colors.onNavTurnMuted, fontSize: fontSizes.base, lineHeight: 22 },
+  etaPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing[1],
+    alignSelf: "flex-start",
+    backgroundColor: colors.navTurnNext,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[1],
+  },
+  eta: {
+    color: colors.destructiveForeground,
+    fontSize: fontSizes.sm,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
+  etaDot: { color: colors.onNavTurnMuted, fontSize: fontSizes.sm },
+  totalDistance: {
+    color: colors.onNavTurnMuted,
+    fontSize: fontSizes.sm,
+    fontVariant: ["tabular-nums"],
+  },
+  timeSaved: { color: colors.success, fontSize: fontSizes.sm, fontWeight: "700" },
   notice: {
-    minHeight: 56,
+    minHeight: 72,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing[3],
     paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
     borderRadius: radii.xl,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.navTurn,
+    boxShadow: "0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3)",
   },
   noticeText: {
-    color: colors.foreground,
-    fontSize: fontSizes.base,
+    color: colors.destructiveForeground,
+    fontSize: fontSizes.lg,
     fontWeight: "600",
+    flex: 1,
   },
 });

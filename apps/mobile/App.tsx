@@ -1,4 +1,5 @@
 import { StyleSheet, View } from "react-native";
+import { colors } from "./src/design/styles";
 import { useEffect, useState } from "react";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -116,5 +117,5 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#0e1013" },
+  screen: { flex: 1, backgroundColor: colors.background },
 });

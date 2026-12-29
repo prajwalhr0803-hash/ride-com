@@ -3,6 +3,7 @@
  *  the UI. Falls back to the generic user icon. */
 
 import { Image, StyleSheet, View } from "react-native";
+import { colors } from "../design/styles";
 
 type ImageSourceProps = {
   uri: string;
@@ -26,7 +27,7 @@ const styles = StyleSheet.create({
   container: {
     borderRadius: 36,
     overflow: "hidden",
-    backgroundColor: "#22262e",
+    backgroundColor: colors.secondary,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { colors } from "../design/styles";
+import { BrandMark } from "./BrandMark";
 import { Icon } from "./Icon";
 import { RideModeTabs, type RideMode } from "./RideModeTabs";
 import { rideSetupViewStyles } from "./RideSetupView.styles";
@@ -21,8 +22,7 @@ interface RideSetupViewProps {
  *  - "Create a ride" / "Join" not generic "Submit" — the verb names
  *    what happens, not the form.
  *  - Key icon anchors the input as access-code-centric, not generic text.
- *  - Lime primary (#d5ea72) from design tokens — never blue or purple.
- *  - Destructive red (#c43c2e) for errors: measured contrast.
+ *  - GM3 replication: Roboto typescale, pill CTA, tonal surfaces.
  *  - 8-point grid throughout; 44×44pt tap targets; thumb-zone button.
  */
 export function RideSetupView({
@@ -56,10 +56,8 @@ export function RideSetupView({
     >
       <View style={s.identity}>
         <View style={s.brandLine}>
-          <View style={s.brandMark}>
-            <Icon name="Route" size={19} color={colors.primaryForeground} />
-          </View>
-          <Text style={s.brand}>RIDECOM</Text>
+          <BrandMark size={40} />
+          <Text style={s.brand}>RideCom</Text>
         </View>
         <Text style={s.signedIn}>{`Signed in as ${userName}`}</Text>
       </View>

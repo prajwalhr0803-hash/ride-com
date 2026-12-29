@@ -1,8 +1,9 @@
 /** Profile page: rider profile, emergency contacts, blood group.
  *  Container component - delegates to EmergencyContacts and BloodGroupSelector.
- */
+ *  GM3 tonal surfaces and pill actions (see design/tokens.ts). */
 
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { colors, fontSizes, radii, spacing } from "../design/styles";
 import { Icon } from "./Icon";
 
 import ImageSource from "./ImageSource";
@@ -34,7 +35,7 @@ export function ProfileView({
             {pictureUrl ? (
               <ImageSource uri={pictureUrl} />
             ) : (
-              <Icon name="User" size={40} color="#a6adb5" />
+              <Icon name="User" size={40} color={colors.mutedForeground} />
             )}
           </View>
           <View style={styles.info}>
@@ -42,7 +43,7 @@ export function ProfileView({
             {email && <Text style={styles.email}>{email}</Text>}
           </View>
           <TouchableOpacity style={styles.editBtn} onPress={onLogout}>
-            <Icon name="LogOut" size={20} color="#ff7a59" />
+            <Icon name="LogOut" size={20} color={colors.destructiveForeground} />
           </TouchableOpacity>
         </View>
 
@@ -69,71 +70,70 @@ export function ProfileView({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#0e1013",
-    padding: 16,
+    backgroundColor: colors.background,
+    padding: spacing[4],
   },
   card: {
-    backgroundColor: "#171a1f",
-    borderWidth: 1,
-    borderColor: "rgba(244, 245, 247, 0.16)",
-    borderRadius: 16,
-    padding: 20,
-    gap: 18,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 16,
-    elevation: 8,
+    backgroundColor: colors.card,
+    borderRadius: radii.xl,
+    padding: spacing[5],
+    gap: spacing[4],
+    boxShadow: "0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3)",
   },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    marginBottom: 6,
+    gap: spacing[3],
+    marginBottom: spacing[1],
   },
   avatarWrap: {
     width: 72,
     height: 72,
-    borderRadius: 36,
-    backgroundColor: "#22262e",
+    borderRadius: radii.full,
+    backgroundColor: colors.secondary,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#2438e0",
+    overflow: "hidden",
   },
   info: {
     flex: 1,
   },
   name: {
-    color: "#f4f5f7",
-    fontSize: 20,
-    fontWeight: "700",
-    letterSpacing: -0.02,
+    color: colors.foreground,
+    fontSize: fontSizes.xl,
+    fontWeight: "600",
+    letterSpacing: -0.01,
   },
   email: {
-    color: "#a6adb5",
-    fontSize: 14,
-    marginTop: 2,
+    color: colors.mutedForeground,
+    fontSize: fontSizes.sm,
+    marginTop: spacing[1],
   },
   editBtn: {
-    padding: 8,
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    backgroundColor: colors.destructive,
+    alignItems: "center",
+    justifyContent: "center",
   },
   divider: {
     height: 1,
-    backgroundColor: "rgba(244, 245, 247, 0.08)",
-    marginVertical: 16,
+    backgroundColor: colors.border,
+    marginVertical: spacing[4],
   },
   logoutBtn: {
-    backgroundColor: "#c22e12",
-    borderRadius: 12,
+    backgroundColor: colors.destructive,
+    borderRadius: radii.full,
     paddingVertical: 14,
     alignItems: "center",
+    justifyContent: "center",
     minHeight: 52,
-    marginTop: 8,
+    marginTop: spacing[2],
   },
   logoutBtnText: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "700",
+    color: colors.destructiveForeground,
+    fontSize: fontSizes.base,
+    fontWeight: "600",
   },
 });

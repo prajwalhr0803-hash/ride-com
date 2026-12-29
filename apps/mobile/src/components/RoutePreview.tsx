@@ -123,8 +123,7 @@ const styles = StyleSheet.create({
     gap: spacing[3],
     borderRadius: radii.xl,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    boxShadow: "0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3)",
   },
   summary: {
     flexDirection: "row",
@@ -160,7 +159,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing[2],
     paddingHorizontal: spacing[3],
-    borderRadius: radii.lg,
+    borderRadius: radii.full,
     backgroundColor: colors.primary,
   },
   primaryButtonText: {
@@ -174,7 +173,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing[2],
-    borderRadius: radii.lg,
+    borderRadius: radii.full,
     backgroundColor: colors.secondary,
   },
   secondaryButtonText: {

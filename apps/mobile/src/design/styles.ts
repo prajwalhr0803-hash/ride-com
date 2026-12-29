@@ -1,7 +1,7 @@
-/** Shared style helpers built on the my-ui design tokens.
- *  Every screen imports from here so colors, typography, radius and shadow
- *  stay consistent across the app. Ripple effect (active scale) applied to
- *  every interactive surface via `pressed` style. */
+/** Shared style helpers built on the GM3 tokens (tokens.ts).
+ *  Every screen imports from here so color, type, radius and elevation
+ *  stay consistent: Material 3 pill buttons, tonal surfaces, depth via
+ *  boxShadow instead of borders. */
 
 import { resolve } from "./tokens";
 import { tokens } from "./tokens";
@@ -25,6 +25,14 @@ export const colors = {
   input: resolve.color("input"),
   ring: resolve.color("ring"),
   overlay: resolve.color("overlay"),
+  primaryContainer: resolve.color("primaryContainer"),
+  onPrimaryContainer: resolve.color("onPrimaryContainer"),
+  errorContainer: resolve.color("errorContainer"),
+  onErrorContainer: resolve.color("onErrorContainer"),
+  navTurn: resolve.color("navTurn"),
+  navTurnNext: resolve.color("navTurnNext"),
+  onNavTurnMuted: resolve.color("onNavTurnMuted"),
+  success: resolve.color("success"),
 } as const;
 
 export const fontSizes = {
@@ -63,50 +71,45 @@ export const screen = {
   backgroundColor: colors.background,
 } as const;
 
-/** Card container matching my-ui Card (dark theme). */
+/** GM3 elevated card: tonal surface + shadow, no fake border. */
 export const card = {
   backgroundColor: colors.card,
-  borderWidth: 1,
-  borderColor: colors.border,
   borderRadius: radii.xl,
   overflow: "hidden" as const,
-  shadowColor: "#000",
-  shadowOffset: { width: 0, height: 1 },
-  shadowOpacity: 0.05,
-  shadowRadius: 2,
-  elevation: 2,
+  boxShadow: tokens.shadow.md,
 } as const;
 
-/** Primary button style matching my-ui Button (default variant). */
+/** Primary button: GM3 filled pill. */
 export const buttonPrimary = {
   backgroundColor: colors.primary,
-  borderRadius: radii.lg,
+  borderRadius: radii.full,
   paddingVertical: 14,
-  paddingHorizontal: 16,
+  paddingHorizontal: 24,
   alignItems: "center" as const,
-  minHeight: 52,
+  justifyContent: "center" as const,
+  minHeight: 48,
 } as const;
 
-/** Secondary button style matching my-ui Button (outline variant). */
+/** Secondary button: GM3 tonal surface, pill. */
 export const buttonSecondary = {
   backgroundColor: colors.secondary,
-  borderWidth: 1,
-  borderColor: colors.border,
-  borderRadius: radii.lg,
+  borderRadius: radii.full,
   paddingVertical: 14,
-  paddingHorizontal: 16,
+  paddingHorizontal: 24,
   alignItems: "center" as const,
-  minHeight: 52,
+  justifyContent: "center" as const,
+  minHeight: 48,
 } as const;
 
-/** Destructive button style matching my-ui Button (destructive variant). */
+/** Destructive button: GM3 error role, pill. */
 export const buttonDestructive = {
   backgroundColor: colors.destructive,
-  borderRadius: radii.lg,
+  borderRadius: radii.full,
   paddingVertical: 14,
-  paddingHorizontal: 16,
+  paddingHorizontal: 24,
   alignItems: "center" as const,
-  minHeight: 52,
+  justifyContent: "center" as const,
+  minHeight: 48,
 } as const;
 
 /** Ripple / active state for buttons — pressed visual feedback. */
@@ -139,16 +142,14 @@ export const buttonTextDestructive = {
   fontWeight: fontWeight("semibold"),
 } as const;
 
-/** Input style matching my-ui Input. */
+/** Input: GM3 filled text field on surface container. */
 export const input = {
   backgroundColor: colors.input,
-  borderWidth: 1,
-  borderColor: colors.border,
   borderRadius: radii.lg,
   color: colors.foreground,
   fontSize: fontSizes.base,
-  paddingHorizontal: 12,
-  paddingVertical: 10,
+  paddingHorizontal: 16,
+  paddingVertical: 14,
 } as const;
 
 /** Label style matching my-ui Label. */
@@ -159,13 +160,14 @@ export const label = {
   marginBottom: 6,
 } as const;
 
-/** Title style using my-ui heading typography. */
+/** Title: GM3 headline small (24/32, Roboto regular, tight tracking). */
 export const title = {
   color: colors.foreground,
   fontSize: fontSizes["2xl"],
-  fontWeight: fontWeight("semibold"),
-  letterSpacing: -0.02,
-  fontFamily: tokens.font.heading,
+  fontWeight: fontWeight("normal"),
+  lineHeight: 32,
+  letterSpacing: -0.01,
+  fontFamily: tokens.font.sans,
 } as const;
 
 /** Body text style. */

@@ -86,7 +86,7 @@ export function StopListPanel({
         value={search}
         onChangeText={setSearch}
         placeholder="Search stops or places…"
-        placeholderTextColor="#a6adb5"
+        placeholderTextColor={colors.mutedForeground}
         autoCapitalize="none"
       />
       {filtered.length === 0 ? (
@@ -117,7 +117,7 @@ export function StopListPanel({
             <View style={styles.orderBadge}>
               <Text style={styles.orderBadgeText}>{stop.order + 1}</Text>
             </View>
-            <Icon name="ChevronRight" size={14} color="#a6adb5" />
+            <Icon name="ChevronRight" size={14} color={colors.mutedForeground} />
           </TouchableOpacity>
         ))
       )}
@@ -168,7 +168,7 @@ export function StopListPanel({
         value={type}
         onChangeText={setType}
         placeholder="fuel / food / rest"
-        placeholderTextColor="#a6adb5"
+        placeholderTextColor={colors.mutedForeground}
         autoCapitalize="none"
       />
       <TouchableOpacity

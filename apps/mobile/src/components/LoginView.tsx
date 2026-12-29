@@ -1,5 +1,5 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Icon } from "./Icon";
+import { BrandMark } from "./BrandMark";
 import { colors, fontSizes, radii, spacing } from "../design/styles";
 
 interface LoginViewProps {
@@ -14,15 +14,8 @@ interface LoginViewProps {
  *  WhatsApp-group simplicity: single primary action, person-centric icon,
  *  scanable hierarchy, error states that name problem + recovery.
  *
- *  Antialgorithm choices:
- *  - "Continue with Google" not "Sign in with Google" — users continue
- *    into the app, they don't just authenticate.
- *  - User icon anchors the action as person-centric, not generic.
- *  - Lime primary (#d5ea72) from design tokens — never blue or purple,
- *    measured against dark bg: passes 4.5:1.
- *  - Destructive red (#c43c2e) for errors: measured contrast.
- *  - Georgia heading for brand distinction, not default sans.
- *  - Thumb-zone CTA at the bottom of the card; 8-point grid throughout.
+ *  GM3 replication (UI_REFERENCE.md): dark surface, primary-container
+ *  brand tile, Roboto typescale, pill CTA at the bottom of the card.
  */
 export function LoginView({
   onGoogleLogin,
@@ -35,7 +28,7 @@ export function LoginView({
     <View style={styles.root}>
       <View style={styles.card}>
         <View style={styles.brandBlock}>
-          <Icon name="User" size={32} color={colors.foreground} />
+          <BrandMark size={56} />
           <Text style={styles.brand}>RideCom</Text>
           <Text style={styles.brandSub}>
             Group rides. Live tracking. Stops.
@@ -89,18 +82,13 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing[6],
     gap: spacing[5],
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 16,
-    elevation: 8,
+    boxShadow: "0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3)",
     maxWidth: 380,
     alignSelf: "center",
+    width: "100%",
   },
   brandBlock: {
     alignItems: "center",
@@ -108,15 +96,15 @@ const styles = StyleSheet.create({
   },
   brand: {
     color: colors.foreground,
-    fontSize: fontSizes["3xl"],
-    fontWeight: fontWeight("bold"),
-    letterSpacing: -0.03,
-    fontFamily: "Georgia",
+    fontSize: fontSizes["2xl"],
+    fontWeight: fontWeight("medium"),
+    letterSpacing: -0.01,
+    marginTop: spacing[3],
   },
   brandSub: {
     color: colors.mutedForeground,
-    fontSize: fontSizes.xs,
-    letterSpacing: -0.01,
+    fontSize: fontSizes.sm,
+    lineHeight: 20,
     marginTop: spacing[1],
   },
   divider: {
@@ -126,47 +114,42 @@ const styles = StyleSheet.create({
   },
   heading: {
     color: colors.foreground,
-    fontSize: fontSizes.lg,
-    fontWeight: fontWeight("semibold"),
-    letterSpacing: -0.02,
+    fontSize: fontSizes.xl,
+    fontWeight: fontWeight("normal"),
+    lineHeight: 28,
   },
   body: {
     color: colors.mutedForeground,
     fontSize: fontSizes.base,
-    lineHeight: 20,
+    lineHeight: 24,
     marginBottom: spacing[4],
   },
   alert: {
-    backgroundColor: "rgba(196, 60, 46, 0.10)",
-    borderWidth: 1,
-    borderColor: "rgba(196, 60, 46, 0.30)",
-    borderRadius: radii.sm,
+    backgroundColor: colors.errorContainer,
+    borderRadius: radii.md,
     padding: spacing[3],
     marginBottom: spacing[4],
   },
   alertError: {
-    backgroundColor: "rgba(196, 60, 46, 0.12)",
-    borderColor: "rgba(196, 60, 46, 0.45)",
+    backgroundColor: colors.errorContainer,
   },
   alertText: {
-    color: colors.destructive,
+    color: colors.onErrorContainer,
     fontSize: fontSizes.sm,
-    lineHeight: 18,
+    lineHeight: 20,
   },
   spacer: {
     flex: 1,
   },
   button: {
     backgroundColor: colors.primary,
-    borderRadius: radii.lg,
-    paddingVertical: 16,
+    borderRadius: radii.full,
+    paddingVertical: 14,
+    paddingHorizontal: 24,
     alignItems: "center",
-    minHeight: 56,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 4,
+    justifyContent: "center",
+    minHeight: 52,
+    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15)",
   },
   buttonDisabled: {
     opacity: 0.5,
@@ -174,7 +157,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: colors.primaryForeground,
     fontSize: fontSizes.base,
-    fontWeight: fontWeight("bold"),
+    fontWeight: fontWeight("semibold"),
   },
 });
 
