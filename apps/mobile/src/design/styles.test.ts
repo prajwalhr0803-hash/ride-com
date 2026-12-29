@@ -4,9 +4,9 @@ import { colors, fontSizes, radii, spacing } from "./styles";
 
 describe("design styles", () => {
   it("exports GM3 color tokens", () => {
-    expect(colors.background).toBe("#131314");
-    expect(colors.foreground).toBe("#e3e3e3");
-    expect(colors.primary).toBe("#a8c7fa");
+    expect(colors.background).toBe("#ffffff");
+    expect(colors.foreground).toBe("#1f1f1f");
+    expect(colors.primary).toBe("#0b57d0");
     expect(colors.destructive).toBe("#b3261e");
     expect(colors.navTurn).toBe("#00654f");
   });

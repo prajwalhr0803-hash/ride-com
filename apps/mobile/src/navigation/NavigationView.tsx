@@ -1,7 +1,17 @@
 import { StyleSheet, Text, View } from "react-native";
 import { colors, fontSizes, radii, spacing } from "../design/styles";
 import { Icon, type IconName } from "../components/Icon";
+import { LaneStrip } from "./LaneStrip";
 import type { NavigationState, TurnDirection } from "./types";
+import type { LaneArrow } from "./navHelpers";
+import {
+  displayInstruction,
+  formatArrivalTime,
+  formatDistance,
+  formatDuration,
+  formatTimeDifference,
+  laneArrowsForTurn,
+} from "./navHelpers";
 
 interface NavigationViewProps {
   state: NavigationState;
@@ -10,21 +20,26 @@ interface NavigationViewProps {
 
 const TURN_ICONS: Record<TurnDirection, IconName> = {
   depart: "Play",
-  straight: "ArrowUp",
-  slight_left: "TurnLeft",
+  straight: "Straight",
+  slight_left: "SlightLeft",
   left: "TurnLeft",
-  sharp_left: "TurnLeft",
+  sharp_left: "SharpLeft",
   uturn_left: "UturnLeft",
   uturn_right: "UturnRight",
-  sharp_right: "TurnRight",
+  sharp_right: "SharpRight",
   right: "TurnRight",
-  slight_right: "TurnRight",
+  slight_right: "SlightRight",
+  merge: "Merge",
+  fork_left: "ForkLeft",
+  fork_right: "ForkRight",
+  exit_ramp: "ExitRamp",
+  roundabout: "Roundabout",
   arrive: "Flag",
 };
 
 const ARROW_LABELS: Record<TurnDirection, string> = {
-  depart: "Proceed",
-  straight: "Keep straight",
+  depart: "Continue straight",
+  straight: "Continue straight",
   slight_left: "Bear left",
   left: "Turn left",
   sharp_left: "Sharp left",
@@ -33,65 +48,77 @@ const ARROW_LABELS: Record<TurnDirection, string> = {
   sharp_right: "Sharp right",
   right: "Turn right",
   slight_right: "Bear right",
-  arrive: "Arrive",
+  merge: "Merge",
+  fork_left: "Keep left",
+  fork_right: "Keep right",
+  exit_ramp: "Take the ramp",
+  roundabout: "At the roundabout",
+  arrive: "You have arrived",
 };
 
 /** Google Maps turn card: green surface, oversized white arrow, tabular
- *  distance, instruction + street, ETA pill. Replicated from GM3
- *  nav_turn_card colors in UI_REFERENCE.md (#00654f / #00513e). */
+ *  distance, instruction + street, ETA pill, plus lane guidance strip below. */
 export function NavigationView({ state, timeSavedSeconds = 0 }: NavigationViewProps) {
   if (state.status === "idle") return null;
 
-  const icon: IconName =
-    state.status === "arrived"
-      ? "Flag"
-      : state.status === "off_route" || state.status === "rerouting"
-        ? "Route"
-        : state.nextTurn
-          ? TURN_ICONS[state.nextTurn.type]
-          : "ArrowUp";
-  const arrowLabel =
-    state.status === "arrived"
-      ? "Arrive"
-      : state.nextTurn
-        ? ARROW_LABELS[state.nextTurn.type]
-        : "Keep straight";
+  const nextTurn = state.nextTurn;
+  const isArrived = state.status === "arrived";
+  const isRerouting = state.status === "off_route" || state.status === "rerouting";
 
-  if (state.status === "arrived") {
+  const icon: IconName =
+    isArrived ? "Flag" : isRerouting ? "Route" : nextTurn ? TURN_ICONS[nextTurn.type] : "Straight";
+  const arrowLabel =
+    isArrived ? "You have arrived" : isRerouting ? state.status === "rerouting" ? "Finding a better route" : "Off route — recalculating"
+      : nextTurn ? ARROW_LABELS[nextTurn.type] : "Continue straight";
+
+  const laneArrows: LaneArrow[] = nextTurn ? laneArrowsForTurn(nextTurn.type) : ["straight"];
+
+  if (isArrived) {
     return (
       <View style={styles.notice}>
         <View style={styles.arrowBox}>
           <Icon name="Flag" size={44} color={colors.destructiveForeground} />
         </View>
-        <Text style={styles.noticeText}>You have arrived</Text>
+        <View style={styles.noticeTextColumn}>
+          <Text style={styles.noticeText}>You have arrived</Text>
+          {nextTurn && nextTurn.instruction && (
+            <Text style={styles.arrivalDetail}>{nextTurn.instruction}</Text>
+          )}
+        </View>
       </View>
     );
   }
 
-  if (state.status === "off_route" || state.status === "rerouting") {
+  if (isRerouting) {
     return (
       <View style={styles.notice}>
         <View style={styles.arrowBox}>
           <Icon name="Route" size={44} color={colors.destructiveForeground} />
         </View>
-        <Text style={styles.noticeText}>
-          {state.status === "rerouting" ? "Finding a better route" : "Off route — recalculating"}
-        </Text>
+        <View style={styles.noticeTextColumn}>
+          <Text style={styles.noticeText}>
+            {state.status === "rerouting" ? "Finding a better route" : "Off route — recalculating"}
+          </Text>
+        </View>
       </View>
     );
   }
 
-  const nextTurn = state.nextTurn;
-
   return (
     <View style={styles.container}>
       <View style={styles.turnRow}>
-        <View
-          style={styles.arrowBox}
-          accessibilityLabel={arrowLabel}
-          accessible
-        >
+        <View style={styles.arrowBox} accessibilityLabel={arrowLabel} accessible>
           <Icon name={icon} size={56} color={colors.destructiveForeground} />
+          {nextTurn?.type === "roundabout" && nextTurn.exitNumber && (
+            <View style={styles.exitBadge}>
+              <Text style={styles.exitBadgeText}>{nextTurn.exitNumber}</Text>
+            </View>
+          )}
+          {nextTurn?.type === "exit_ramp" && nextTurn.exitNumber && (
+            <View style={styles.exitBadge}>
+              <Text style={styles.exitBadgeText}>EXIT {nextTurn.exitNumber}</Text>
+            </View>
+          )}
         </View>
         <View style={styles.turnTextContainer}>
           <Text style={styles.distance} selectable>
@@ -107,6 +134,7 @@ export function NavigationView({ state, timeSavedSeconds = 0 }: NavigationViewPr
               )}
             </>
           )}
+          <LaneStrip lanes={laneArrows} />
         </View>
       </View>
       <View style={styles.etaPill}>
@@ -128,35 +156,6 @@ export function NavigationView({ state, timeSavedSeconds = 0 }: NavigationViewPr
   );
 }
 
-function formatDistance(meters: number): string {
-  return meters >= 1000
-    ? `${(meters / 1000).toFixed(1)} km`
-    : `${Math.round(meters)} m`;
-}
-
-function formatDuration(seconds: number): string {
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes} min`;
-}
-
-function formatArrivalTime(seconds: number): string {
-  return new Date(Date.now() + seconds * 1000).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function formatTimeDifference(seconds: number): string {
-  const minutes = Math.round(Math.abs(seconds) / 60);
-  return seconds > 0 ? `Saves ${minutes} min` : `${minutes} min slower`;
-}
-
-function displayInstruction(turn: NonNullable<NavigationState["nextTurn"]>): string {
-  return turn.maneuverType === "depart" || turn.type === "depart"
-    ? "Continue straight"
-    : turn.instruction;
-}
-
 const styles = StyleSheet.create({
   container: {
     gap: spacing[3],
@@ -171,6 +170,21 @@ const styles = StyleSheet.create({
     height: 72,
     alignItems: "center",
     justifyContent: "center",
+    position: "relative",
+  },
+  exitBadge: {
+    position: "absolute",
+    top: 2,
+    right: 2,
+    backgroundColor: colors.primary,
+    borderRadius: radii.sm,
+    paddingHorizontal: spacing[1],
+    paddingVertical: 1,
+  },
+  exitBadgeText: {
+    color: colors.primaryForeground,
+    fontSize: fontSizes.xs,
+    fontWeight: "700",
   },
   turnTextContainer: { flex: 1, gap: spacing[1] },
   distance: {
@@ -222,10 +236,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.navTurn,
     boxShadow: "0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3)",
   },
+  noticeTextColumn: { flex: 1, gap: spacing[1] },
   noticeText: {
     color: colors.destructiveForeground,
     fontSize: fontSizes.lg,
     fontWeight: "600",
     flex: 1,
+  },
+  arrivalDetail: {
+    color: colors.onNavTurnMuted,
+    fontSize: fontSizes.base,
   },
 });

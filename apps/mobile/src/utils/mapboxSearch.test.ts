@@ -32,6 +32,28 @@ describe("mapboxSearch", () => {
     );
   });
 
+  it("searches for Mangalore and returns its coordinates", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        features: [
+          {
+            place_name: "Mangalore, Karnataka, India",
+            center: [74.8560, 12.9141],
+          },
+        ],
+      }),
+    });
+
+    const results = await searchPlaces("pk.test", "Mangalore");
+    expect(results).toEqual([
+      { label: "Mangalore, Karnataka, India", coordinate: [74.8560, 12.9141] },
+    ]);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.mapbox.com/geocoding/v5/mapbox.places/Mangalore.json?access_token=pk.test&limit=5",
+    );
+  });
+
   it("returns empty array for empty query", async () => {
     const results = await searchPlaces("pk.test", "");
     expect(results).toEqual([]);

@@ -4,7 +4,7 @@ import { rideSetupViewStyles } from "./RideSetupView.styles";
 
 describe("ride setup view styles", () => {
   it("exports GM3 background color", () => {
-    expect(rideSetupViewStyles.root.backgroundColor).toBe("#131314");
+    expect(rideSetupViewStyles.root.backgroundColor).toBe("#ffffff");
   });
 
   it("exports GM3 font sizes", () => {

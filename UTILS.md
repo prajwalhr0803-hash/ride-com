@@ -20,6 +20,15 @@
 
 ## apps/mobile/src/utils
 
+### mediaControls.ts
+
+- `mediaPlayPause(): Promise<void>` — Media control helpers that respect the architecture plan:
+- `mediaNext(): Promise<void>` — Skip to the next track on the active media session (Android only).
+- `mediaPrevious(): Promise<void>` — Skip to the previous track on the active media session (Android only).
+- `openSpotifyJamLink(jamLink: string): Promise<void>` — Open a native Spotify Jam link. The link is handed to the Spotify app;
+
+## apps/mobile/src/utils
+
 ### offlineCorridor.ts
 
 - `corridorBounds(points: readonly LatLng[], paddingM: number = DEFAULT_CORRIDOR_PADDING_M,): GeoBounds` — Bounding box of route points padded by `paddingM` metres on every side, ready for an offline pack.

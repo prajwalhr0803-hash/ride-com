@@ -90,15 +90,20 @@ describe("RideMapChrome", () => {
         queueCount={0}
         actionStatus="Sending SOS…"
         packStatus=""
-        onAddStop={vi.fn()}
+        onRequestAddStop={() => undefined}
+        onMoveStop={vi.fn()}
+        stopsPresented={false}
+        onStopsPresentedChange={() => undefined}
         onSelectStop={vi.fn()}
       />,
     );
     expect(screen.getByText("Sending SOS…")).toBeTruthy();
-    expect(screen.getByText(/GPS · 12\.97160, 77\.59460/)).toBeTruthy();
+    expect(screen.getByText(/12\.97160, 77\.59460/)).toBeTruthy();
+    expect(screen.getByText("Gps")).toBeTruthy();
   });
 
   it("opens the route stops bottom sheet", () => {
+    const onStopsPresentedChange = vi.fn();
     render(
       <RideMapChrome
         position={position}
@@ -106,12 +111,16 @@ describe("RideMapChrome", () => {
         queueCount={0}
         actionStatus=""
         packStatus=""
-        onAddStop={vi.fn()}
+        onRequestAddStop={() => undefined}
+        onMoveStop={vi.fn()}
+        stopsPresented
+        onStopsPresentedChange={onStopsPresentedChange}
         onSelectStop={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Open route stops list" }));
     expect(screen.getByText("Route stops panel")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open route stops list" }));
+    expect(onStopsPresentedChange).toHaveBeenCalledWith(true);
   });
 
   it("places stop controls below active guidance", () => {
@@ -124,12 +133,35 @@ describe("RideMapChrome", () => {
         packStatus=""
         navigationActive
         navigationControlsTop={260}
-        onAddStop={vi.fn()}
+        onRequestAddStop={() => undefined}
+        onMoveStop={vi.fn()}
+        stopsPresented={false}
+        onStopsPresentedChange={() => undefined}
         onSelectStop={vi.fn()}
       />,
     );
     const controls = screen.getByRole("button", { name: "Open route stops list" }).parentElement;
     expect(controls?.getAttribute("data-top")).toBe("260");
     expect(controls?.getAttribute("data-direction")).toBe("row");
+  });
+
+  it("requests add stop when the Add stop button is pressed", () => {
+    const onRequestAddStop = vi.fn();
+    render(
+      <RideMapChrome
+        position={position}
+        routePlan={emptyRoutePlan}
+        queueCount={0}
+        actionStatus=""
+        packStatus=""
+        onRequestAddStop={onRequestAddStop}
+        onMoveStop={vi.fn()}
+        stopsPresented={false}
+        onStopsPresentedChange={() => undefined}
+        onSelectStop={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add a stop" }));
+    expect(onRequestAddStop).toHaveBeenCalledOnce();
   });
 });

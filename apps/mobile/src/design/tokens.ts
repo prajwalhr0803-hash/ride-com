@@ -1,39 +1,38 @@
-/** Design tokens replicating Google Maps GM3 (UI_REFERENCE.md):
- *  dark Geo palette (surface #131314, primary #a8c7fa / #0b57d0,
- *  turn card #00654f), Roboto typescale, Material 3 pill radii.
- *  One dark theme — the app is used on the road at night/glare combined.
+/** Design tokens replicating Google Maps GM3 light (UI_REFERENCE.md):
+ *  white surface, #0b57d0 primary, #f0f4f9 surface container,
+ *  turn card #00654f, Roboto typescale, Material 3 pill radii.
  *  Google Sans is proprietary and not bundled; Roboto is the Android
  *  system face Google Sans Text is metrically derived from. */
 
 export const tokens = {
-  /* Colors — GM3 dark sys roles from UI_REFERENCE.md §1 (GM3 Core/Geo) */
+  /* Colors — GM3 light sys roles from UI_REFERENCE.md §1 (GM3 Core/Geo) */
   color: {
-    background: "#131314",
-    foreground: "#e3e3e3",
-    card: "#1e1f20",
-    cardForeground: "#e3e3e3",
-    primary: "#a8c7fa",
-    primaryForeground: "#062e6f",
-    secondary: "#282a2c",
-    secondaryForeground: "#e3e3e3",
-    muted: "#1b1b1b",
-    mutedForeground: "#c4c7c5",
-    accent: "#37393b",
-    accentForeground: "#e3e3e3",
+    background: "#ffffff",
+    foreground: "#1f1f1f",
+    card: "#ffffff",
+    cardForeground: "#1f1f1f",
+    primary: "#0b57d0",
+    primaryForeground: "#ffffff",
+    secondary: "#e9eef6",
+    secondaryForeground: "#1f1f1f",
+    muted: "#f0f4f9",
+    mutedForeground: "#444746",
+    accent: "#dde3ea",
+    accentForeground: "#1f1f1f",
     destructive: "#b3261e",
     destructiveForeground: "#ffffff",
-    border: "#444746",
-    input: "#1e1f20",
-    ring: "#a8c7fa",
-    overlay: "rgba(32, 33, 36, 0.72)",
-    primaryContainer: "#0842a0",
-    onPrimaryContainer: "#d3e3fd",
-    errorContainer: "#8c1d18",
-    onErrorContainer: "#fff9dedc",
+    border: "#c4c7c5",
+    input: "#f0f4f9",
+    ring: "#0b57d0",
+    overlay: "rgba(32, 33, 36, 0.55)",
+    primaryContainer: "#d3e3fd",
+    onPrimaryContainer: "#041e49",
+    errorContainer: "#f9dedc",
+    onErrorContainer: "#410e0b",
     navTurn: "#00654f",
     navTurnNext: "#00513e",
     onNavTurnMuted: "#ceead6",
-    success: "#6dd58c",
+    success: "#146c2e",
   },
   /* Typography — GM3/Geo typescale: Roboto at 12/14/16/20/24/32/36 */
   font: {
@@ -87,9 +86,9 @@ export const tokens = {
   },
   /* Elevation — GM3 tonal surfaces; depth via boxShadow, not borders */
   shadow: {
-    sm: "0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15)",
-    md: "0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15)",
-    lg: "0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3)",
+    sm: "0 1px 2px rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15)",
+    md: "0 1px 2px rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15)",
+    lg: "0 4px 8px 3px rgba(60, 64, 67, 0.15), 0 1px 3px rgba(60, 64, 67, 0.3)",
   },
 } as const;
 

@@ -40,6 +40,7 @@ function stopRow(overrides: object = {}) {
     ride_id: "ride-1",
     place_id: "place-9",
     type: "fuel",
+    label: "Tea break",
     lat: "12.97",
     lng: "77.59",
     added_by: "user-1",
@@ -66,6 +67,7 @@ describe("StopsService.addStop", () => {
       lng: 77.59,
       type: "fuel",
       placeId: "place-9",
+      label: "Tea break",
     });
 
     expect(result).toEqual({
@@ -73,6 +75,7 @@ describe("StopsService.addStop", () => {
       rideId: "ride-1",
       placeId: "place-9",
       type: "fuel",
+      label: "Tea break",
       lat: 12.97,
       lng: 77.59,
       addedBy: "user-1",

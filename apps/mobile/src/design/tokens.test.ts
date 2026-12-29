@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { tokens } from "./tokens";
 
 describe("design tokens", () => {
-  it("exports GM3 dark color tokens", () => {
-    expect(tokens.color.background).toBe("#131314");
-    expect(tokens.color.foreground).toBe("#e3e3e3");
-    expect(tokens.color.primary).toBe("#a8c7fa");
+  it("exports GM3 light color tokens", () => {
+    expect(tokens.color.background).toBe("#ffffff");
+    expect(tokens.color.foreground).toBe("#1f1f1f");
+    expect(tokens.color.primary).toBe("#0b57d0");
     expect(tokens.color.destructive).toBe("#b3261e");
     expect(tokens.color.navTurn).toBe("#00654f");
   });

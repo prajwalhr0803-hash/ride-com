@@ -68,7 +68,7 @@ export class SosService {
       accuracyM: input.accuracyM,
       message: input.message,
     };
-    this.liveTrackingGateway.server.to(rideId).emit("sos", eventPayload);
+    this.liveTrackingGateway.server?.to(rideId).emit("sos", eventPayload);
 
     return {
       eventId: event.id,

@@ -66,6 +66,7 @@ function renderPanel(overrides: Partial<ComponentProps<typeof RideNavigationPane
       riderCount={2}
       planning={false}
       hasNavigated={false}
+      loading={false}
       onStart={vi.fn()}
       onExit={vi.fn()}
       onEnd={vi.fn()}

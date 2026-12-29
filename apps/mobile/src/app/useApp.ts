@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiClient, type Session } from "../api/apiClient";
 import type { QueuedPoint } from "../interfaces/offline";
-import { emptyRoutePlan, type RoutePlan } from "../route/route";
+import { emptyRoutePlan, MAX_INTERMEDIATE_STOPS, reorderStops, type RoutePlan } from "../route/route";
 import { downloadCorridorPack } from "../maps/offlinePacks";
 import { corridorBounds } from "../utils/offlineCorridor";
 import { QueueStore } from "../utils/offlineStore";
@@ -10,14 +10,19 @@ import { LocationTracker } from "../location/locationTracker";
 import { expoLocationProvider } from "../location/expoLocationProvider";
 import { useGoogleIdToken } from "../auth/useGoogleIdToken";
 import { locateRide, toggleRideTracking } from "../utils/rideLocationActions";
+import { locationPoint } from "../utils/locationPoint";
 import { useLiveTracking } from "./useLiveTracking";
 import { clearSession, getStoredSession, initSessionStore, saveSession, type StoredSession } from "../auth/sessionStore";
-
+import { openURL } from "expo-linking";
+import { mediaNext, mediaPlayPause, mediaPrevious, openSpotifyJamLink } from "../utils/mediaControls";
+import type {
+  SpotifyConnectionState,
+  SpotifyPlayerState,
+} from "../interfaces/spotify";
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
 const FALLBACK_POINT = { lat: 12.9716, lng: 77.5946 };
 type RouteStopInput = { lat: number; lng: number; type: string; label?: string };
 interface RideMember { userId: string; name: string; lat: number; lng: number; }
-
 export interface UseAppReturn {
   session: Session | null; persistedSession: StoredSession | null; rideId: string | null;
   busy: boolean; error: string; latestPoint: QueuedPoint | null; route: RoutePlan;
@@ -29,9 +34,23 @@ export interface UseAppReturn {
   startRideTracking: () => void; handleLocate: () => Promise<boolean>;
   handleAddStop: (input: RouteStopInput) => void; handleSos: () => void;
   handlePullover: () => void; handleDownloadOffline: () => void;
+  handleMoveStop: (fromIndex: number, toIndex: number) => void;
+  handleMediaPlayPause: () => Promise<void>;
+  handleMediaNext: () => Promise<void>;
+  handleMediaPrevious: () => Promise<void>;
+  handleShareJamLink: (jamLink: string) => Promise<void>;
+  // Spotify
+  spotifyConnectionState: SpotifyConnectionState;
+  spotifyPlayerState: SpotifyPlayerState | null;
+  spotifyErrorMessage: string;
+  spotifyIsHidden: boolean;
+  onSpotifyToggleHidden: () => void;
+  onSpotifyConnect: () => void;
+  onSpotifyRetry: () => void;
+  onSpotifyOpenSpotify: () => void;
+  onSpotifyOpenStore: () => void;
   members: RideMember[]; sosEvent: { userId: string; userName: string; lat: number; lng: number; triggeredAt: number } | null;
 }
-
 export function useApp(): UseAppReturn {
   const [session, setSession] = useState<Session | null>(null);
   const [persistedSession, setPersistedSession] = useState<StoredSession | null>(null);
@@ -44,8 +63,12 @@ export function useApp(): UseAppReturn {
   const [packStatus, setPackStatus] = useState("");
   const [queueCount, setQueueCount] = useState(0);
   const [tracking, setTracking] = useState(false);
+  // Spotify music card state
+  const [spotifyConnectionState, setSpotifyConnectionState] = useState<SpotifyConnectionState>("not_connected");
+  const [spotifyPlayerState] = useState<SpotifyPlayerState | null>(null);
+  const [spotifyErrorMessage, setSpotifyErrorMessage] = useState("");
+  const [spotifyIsHidden, setSpotifyIsHidden] = useState(false);
   const { members, sosEvent } = useLiveTracking({ session, rideId, latestPoint });
-
   const trackerRef = useRef<LocationTracker | null>(null);
   const storeRef = useRef<QueueStore | null>(null);
   const apiRef = useRef(new ApiClient(API_BASE_URL));
@@ -87,7 +110,10 @@ export function useApp(): UseAppReturn {
   const handleCreateRide = (joinCode: string) =>
     runRideAction(async (token) => (await apiRef.current.createRide(token, joinCode)).id, "Could not create ride — is the API server running?");
   const handleJoinRide = (joinCode: string) =>
-    runRideAction(async (token) => { await apiRef.current.joinByCode(token, joinCode); return joinCode; }, "Could not join that ride — check the invite code.");
+    runRideAction(async (token) => {
+      const joined = await apiRef.current.joinByCode(token, joinCode) as { rideId?: string } | null;
+      return joined?.rideId ?? joinCode;
+    }, "Could not join that ride — check the invite code.");
   const startRideTracking = async () => {
     if (!session || !rideId) return;
     if (trackingRef.current) return;
@@ -108,12 +134,46 @@ export function useApp(): UseAppReturn {
   }
   const handleAddStop = async (input: RouteStopInput) => {
     if (!session || !rideId) return;
+    if (route.stops.length >= MAX_INTERMEDIATE_STOPS) {
+      setActionStatus("Stop limit reached — max 8 intermediate stops.");
+      return;
+    }
     setActionStatus("Adding stop…");
     try {
       await apiRef.current.addStop(session.accessToken, rideId, input);
       setRoute((prev) => ({ ...prev, stops: [...prev.stops, { id: `stop-${Date.now()}`, lat: input.lat, lng: input.lng, label: input.label ?? input.type, type: input.type, order: prev.stops.length }] }));
       setActionStatus("Stop added.");
     } catch { setError("Could not add stop."); setActionStatus("Could not add stop — check connection and retry."); }
+  };
+  const handleMoveStop = (fromIndex: number, toIndex: number) => {
+    if (!session || !rideId) return;
+    setRoute((prev) => reorderStops(prev, fromIndex, toIndex));
+  };
+  const handleMediaPlayPause = () => mediaPlayPause();
+  const handleMediaNext = () => mediaNext();
+  const handleMediaPrevious = () => mediaPrevious();
+  const handleShareJamLink = async (jamLink: string) => {
+    if (!jamLink.trim()) return;
+    await openSpotifyJamLink(jamLink.trim());
+  };
+  const onSpotifyToggleHidden = () => setSpotifyIsHidden((prev) => !prev);
+  const onSpotifyConnect = () => {
+    setSpotifyConnectionState("connecting");
+    setSpotifyErrorMessage("");
+    // Open native Spotify app; Android system media intents control playback.
+    void openURL("spotify://");
+    setSpotifyConnectionState("connected");
+  };
+  const onSpotifyRetry = () => {
+    setSpotifyConnectionState("connecting");
+    setSpotifyErrorMessage("");
+  };
+  const onSpotifyOpenSpotify = () => {
+    // Open Spotify app via deep link
+    void openURL("spotify://");
+  };
+  const onSpotifyOpenStore = () => {
+    void openURL("https://play.google.com/store/apps/details?id=com.spotify.music");
   };
   useEffect(() => {
     if (!trackingRef.current) return;
@@ -130,19 +190,33 @@ export function useApp(): UseAppReturn {
     }, 20_000);
     return () => clearInterval(iv);
   }, [trackingRef.current, session, rideId]);
+  const ensurePoint = async (): Promise<QueuedPoint | null> => {
+    if (latestPoint) return latestPoint;
+    if (!session || !rideId) return null;
+    try {
+      const fix = await expoLocationProvider.getCurrentPositionAsync();
+      const point = locationPoint(fix, rideId, session.user.id, -1);
+      setLatestPoint(point);
+      return point;
+    } catch { return null; }
+  };
   const handleSos = async () => {
-    if (!latestPoint) { setActionStatus("Waiting for a GPS fix before sending SOS."); return; }
+    if (!session || !rideId) { setActionStatus("Join a ride before sending SOS."); return; }
+    const point = await ensurePoint();
+    if (!point) { setActionStatus("Waiting for a GPS fix before sending SOS."); return; }
     setActionStatus("Sending SOS…");
     try {
-      await apiRef.current.triggerSos(session!.accessToken, rideId!, latestPoint);
+      await apiRef.current.triggerSos(session.accessToken, rideId, point);
       setActionStatus("SOS sent to your ride group.");
     } catch { setActionStatus("SOS failed — check connection and retry."); }
   };
   const handlePullover = async () => {
-    if (!latestPoint) { setActionStatus("Waiting for a GPS fix before sending pull-over."); return; }
+    if (!session || !rideId) { setActionStatus("Join a ride before sending pull-over."); return; }
+    const point = await ensurePoint();
+    if (!point) { setActionStatus("Waiting for a GPS fix before sending pull-over."); return; }
     setActionStatus("Sending pull-over…");
     try {
-      await apiRef.current.triggerPullover(session!.accessToken, rideId!, latestPoint);
+      await apiRef.current.triggerPullover(session.accessToken, rideId, point);
       setActionStatus("Pullover sent to your ride group.");
     } catch { setActionStatus("Pull-over failed — check your network and retry."); }
   };
@@ -155,13 +229,22 @@ export function useApp(): UseAppReturn {
       setPackStatus("Offline area ready — map works without network in this area.");
     } catch { setPackStatus("Offline download unavailable (token or network)."); }
   };
-
   return {
     session, persistedSession, rideId, busy, error, latestPoint, route,
     actionStatus, packStatus, queueCount, tracking, promptAsync, ready,
     setPersistedSession,
     handleLogin, handleLogout, handleCreateRide, handleJoinRide,
-    startRideTracking, handleLocate, handleAddStop, handleSos, handlePullover,
+    startRideTracking, handleLocate, handleAddStop, handleMoveStop, handleMediaPlayPause, handleMediaNext, handleMediaPrevious, handleShareJamLink, handleSos, handlePullover,
     handleDownloadOffline, members, sosEvent,
+    // Spotify
+    spotifyConnectionState,
+    spotifyPlayerState,
+    spotifyErrorMessage,
+    spotifyIsHidden,
+    onSpotifyToggleHidden,
+    onSpotifyConnect,
+    onSpotifyRetry,
+    onSpotifyOpenSpotify,
+    onSpotifyOpenStore,
   };
 }

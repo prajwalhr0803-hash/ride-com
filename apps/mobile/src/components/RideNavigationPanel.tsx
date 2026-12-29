@@ -13,6 +13,7 @@ interface RideNavigationPanelProps {
   riderCount: number;
   planning: boolean;
   hasNavigated: boolean;
+  loading: boolean;
   onStart: () => void;
   onExit: () => void;
   onEnd: () => void;
@@ -32,6 +33,7 @@ export function RideNavigationPanel({
   riderCount,
   planning,
   hasNavigated,
+  loading,
   onStart,
   onExit,
   onEnd,
@@ -72,6 +74,7 @@ export function RideNavigationPanel({
         suggestedRoute={suggestedRoute}
         timeSavedSeconds={timeSavedSeconds}
         hasNavigated={hasNavigated}
+        loading={loading}
         onStart={onStart}
         onEnd={onEnd}
         onAcceptSuggestion={onAcceptSuggestion}

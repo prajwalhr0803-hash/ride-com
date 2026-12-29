@@ -8,6 +8,7 @@ interface RoutePreviewProps {
   suggestedRoute: Route | null;
   timeSavedSeconds: number;
   hasNavigated: boolean;
+  loading: boolean;
   onStart: () => void;
   onEnd: () => void;
   onAcceptSuggestion: () => void;
@@ -20,6 +21,7 @@ export function RoutePreview({
   suggestedRoute,
   timeSavedSeconds,
   hasNavigated,
+  loading,
   onStart,
   onEnd,
   onAcceptSuggestion,
@@ -42,14 +44,19 @@ export function RoutePreview({
           accessibilityRole="button"
           onPress={onStart}
           style={styles.primaryButton}
+          disabled={loading}
         >
-          <Icon
-            name={hasNavigated ? "Play" : "Route"}
-            size={17}
-            color={colors.primaryForeground}
-          />
+          {loading ? (
+            <Icon name="Refresh" size={17} color={colors.primaryForeground} />
+          ) : (
+            <Icon
+              name={hasNavigated ? "Play" : "Route"}
+              size={17}
+              color={colors.primaryForeground}
+            />
+          )}
           <Text style={styles.primaryButtonText}>
-            {hasNavigated ? "Resume" : "Start"}
+            {loading ? "Starting…" : hasNavigated ? "Resume" : "Start"}
           </Text>
         </Pressable>
         <Pressable

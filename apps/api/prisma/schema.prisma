@@ -62,6 +62,7 @@ model Stop {
   rideId    String   @map("ride_id") @db.Uuid
   placeId   String?  @map("place_id")
   type      String
+  label     String   @default("")
   position  Unsupported("geometry(Point,4326)") @map("position")
   addedBy   String   @map("added_by") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")

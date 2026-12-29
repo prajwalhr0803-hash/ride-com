@@ -24,6 +24,7 @@ export default function App() {
     handlePullover,
     handleDownloadOffline,
     handleAddStop,
+    handleMoveStop,
     actionStatus,
     packStatus,
     queueCount,
@@ -35,6 +36,20 @@ export default function App() {
     startRideTracking,
     setPersistedSession,
     sosEvent,
+    handleMediaPlayPause,
+    handleMediaNext,
+    handleMediaPrevious,
+    handleShareJamLink,
+    // Spotify
+    spotifyConnectionState,
+    spotifyPlayerState,
+    spotifyErrorMessage,
+    spotifyIsHidden,
+    onSpotifyToggleHidden,
+    onSpotifyConnect,
+    onSpotifyRetry,
+    onSpotifyOpenSpotify,
+    onSpotifyOpenStore,
   } = useApp();
   const [viewingProfile, setViewingProfile] = useState(false);
 
@@ -48,7 +63,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       {!session && (
         <View style={styles.screen}>
           <LoginView
@@ -105,6 +120,21 @@ export default function App() {
           onPullover={handlePullover}
           onDownloadOffline={handleDownloadOffline}
           onAddStop={handleAddStop}
+          onMoveStop={handleMoveStop}
+          onMediaPlayPause={handleMediaPlayPause}
+          onMediaNext={handleMediaNext}
+          onMediaPrevious={handleMediaPrevious}
+          // Spotify
+          spotifyConnectionState={spotifyConnectionState}
+          spotifyPlayerState={spotifyPlayerState}
+          spotifyErrorMessage={spotifyErrorMessage}
+          spotifyIsHidden={spotifyIsHidden}
+          onSpotifyToggleHidden={onSpotifyToggleHidden}
+          onSpotifyConnect={onSpotifyConnect}
+          onSpotifyRetry={onSpotifyRetry}
+          onSpotifyOpenSpotify={onSpotifyOpenSpotify}
+          onSpotifyOpenStore={onSpotifyOpenStore}
+          onShareJamLink={() => void handleShareJamLink("")}
           error={error}
           actionStatus={actionStatus}
           packStatus={packStatus}

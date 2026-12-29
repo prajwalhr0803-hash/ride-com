@@ -13,6 +13,7 @@ interface StopRow {
   ride_id: string;
   place_id: string | null;
   type: string;
+  label: string;
   lat: number;
   lng: number;
   added_by: string;
@@ -64,15 +65,17 @@ export class StopsService {
   ): Promise<StopOutput> {
     const userName = await this.assertMember(rideId, userId);
 
+    const label = input.label?.trim() || input.type;
     const rows = await this.prisma.$queryRawUnsafe<StopRow[]>(
-      `INSERT INTO stops (ride_id, place_id, type, position, added_by)
-       VALUES ($1::uuid, $2, $3, ST_SetSRID(ST_MakePoint($4, $5), 4326), $6::uuid)
-       RETURNING id, ride_id, place_id, type,
+      `INSERT INTO stops (id, ride_id, place_id, type, label, position, added_by)
+       VALUES (gen_random_uuid(), $1::uuid, $2, $3, $4, ST_SetSRID(ST_MakePoint($5, $6), 4326), $7::uuid)
+       RETURNING id, ride_id, place_id, type, label,
                  ST_Y(position) AS lat, ST_X(position) AS lng,
                  added_by, created_at`,
       rideId,
       input.placeId ?? null,
       input.type,
+      label,
       input.lng,
       input.lat,
       userId,
@@ -87,13 +90,13 @@ export class StopsService {
       rideId: row.ride_id,
       placeId: row.place_id,
       type: row.type,
+      label: row.label ?? label,
       lat: Number(row.lat),
       lng: Number(row.lng),
       addedBy: row.added_by,
       createdAt: new Date(row.created_at).getTime(),
     };
-    this.liveTrackingGateway.server
-      .to(rideId)
+    this.liveTrackingGateway.server?.to(rideId)
       .emit("stop_added", { ...stop, addedByName: userName });
     return stop;
   }
@@ -107,7 +110,7 @@ export class StopsService {
       throw new NotFoundException(`Ride ${rideId} not found`);
     }
     const rows = await this.prisma.$queryRawUnsafe<StopRow[]>(
-      `SELECT id, ride_id, place_id, type,
+      `SELECT id, ride_id, place_id, type, label,
               ST_Y(position) AS lat, ST_X(position) AS lng,
               added_by, created_at
        FROM stops
@@ -120,6 +123,7 @@ export class StopsService {
       rideId: row.ride_id,
       placeId: row.place_id,
       type: row.type,
+      label: row.label ?? row.type,
       lat: Number(row.lat),
       lng: Number(row.lng),
       addedBy: row.added_by,

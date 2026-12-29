@@ -31,6 +31,9 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-29 | [Google Maps light theme, unified search/add-stop, SOS/pullover rideId fix](log/2026-12-29-gmaps-light-unified-search.md) | this commit |
+| 2026-12-29 | [Mobile UI fixes — Spotify layout, navigation layout, add-stops visibility](log/2026-12-29-mobile-ui-fixes-spotify-layout.md) | this commit |
+| 2026-12-29 | [Spotify / YouTube Music integration via Android system controls](log/2026-12-29-spotify-media-controls.md) | this commit |
 | 2026-12-29 | [UI/UX refactor — GM3 replication, big-arrow guidance](log/2026-12-29-gm3-ui-refactor.md) | this commit |
 | 2026-12-28 | [Mobile map-shell controls — stop mode, toast feedback, GPS recenter](log/2026-12-28-mobile-map-shell-controls.md) | this commit |
 | 2026-12-28 | [Mobile map-shell polish — bezel buttons, icon download, same-size icons, pin in search](log/2026-12-28-mobile-map-shell-polish.md) | this commit |

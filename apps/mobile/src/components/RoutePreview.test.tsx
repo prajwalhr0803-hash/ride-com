@@ -39,6 +39,7 @@ function renderPreview(overrides: Partial<ComponentProps<typeof RoutePreview>> =
       suggestedRoute={null}
       timeSavedSeconds={0}
       hasNavigated={false}
+      loading={false}
       onStart={vi.fn()}
       onEnd={vi.fn()}
       onAcceptSuggestion={vi.fn()}

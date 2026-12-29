@@ -65,6 +65,48 @@ describe("DestinationSearch", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("in stop mode, uses the optional stop name as the stop label", () => {
+    const onAddStop = vi.fn();
+    const onStopNameChange = vi.fn();
+    render(
+      <DestinationSearch
+        accessToken="pk.test"
+        query="Brigade"
+        onQueryChange={onQueryChange}
+        onResultPress={onResultPress}
+        onAddStop={onAddStop}
+        onClose={onClose}
+        stopMode
+        stopName="Tea break"
+        onStopNameChange={onStopNameChange}
+      />,
+    );
+    expect(screen.getByPlaceholderText("Stop name (optional)")).toBeTruthy();
+    expect(screen.getByPlaceholderText("Search stops…")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Go to Brigade Road, Bengaluru" }));
+    expect(onAddStop).toHaveBeenCalledWith([77.6, 12.9], "Tea break");
+    expect(onResultPress).not.toHaveBeenCalled();
+  });
+
+  it("in stop mode without a name, falls back to the place label", () => {
+    const onAddStop = vi.fn();
+    render(
+      <DestinationSearch
+        accessToken="pk.test"
+        query="Brigade"
+        onQueryChange={onQueryChange}
+        onResultPress={onResultPress}
+        onAddStop={onAddStop}
+        onClose={onClose}
+        stopMode
+        stopName=""
+        onStopNameChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Go to Brigade Road, Bengaluru" }));
+    expect(onAddStop).toHaveBeenCalledWith([77.6, 12.9], "Brigade Road, Bengaluru");
+  });
+
   it("shows a recoverable search error", () => {
     const retry = vi.fn();
     usePlaceSearchMock.mockReturnValue({

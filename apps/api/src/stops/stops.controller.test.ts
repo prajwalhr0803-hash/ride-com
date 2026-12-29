@@ -9,6 +9,7 @@ describe("StopsController", () => {
       rideId: "ride-1",
       placeId: null,
       type: "fuel",
+      label: "fuel",
       lat: 12.97,
       lng: 77.59,
       addedBy: "user-1",

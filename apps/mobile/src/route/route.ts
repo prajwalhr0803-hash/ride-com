@@ -8,6 +8,7 @@ export interface RouteStop {
   label: string;
   type: string; // fuel | food | rest | custom
   order: number;
+  letter?: string; // A, B, C… displayed on the stop pin
 }
 
 export interface RoutePlan {
@@ -31,6 +32,25 @@ export function routeWaypoints(plan: RoutePlan): RouteStop[] {
   if (plan.end) waypoints.push({ ...plan.end, order: sorted.length + 1 });
   return waypoints;
 }
+
+/** Assign letter labels (A, B, C…) to intermediate stops in order. */
+export function assignStopLetters(plan: RoutePlan): RouteStop[] {
+  const stops = plan.stops ?? [];
+  const sorted = [...stops].sort((a, b) => a.order - b.order);
+  return sorted.map((s, i) => ({ ...s, letter: String.fromCharCode(65 + i) }));
+}
+
+/** Reorder stops by moving one index to a new index. */
+export function reorderStops(plan: RoutePlan, fromIndex: number, toIndex: number): RoutePlan {
+  const stops = [...plan.stops];
+  const [moved] = stops.splice(fromIndex, 1);
+  stops.splice(toIndex, 0, moved);
+  stops.forEach((s, i) => { s.order = i; });
+  return { ...plan, stops };
+}
+
+/** Maximum intermediate stops between start and destination (Google Maps allows 8). */
+export const MAX_INTERMEDIATE_STOPS = 8;
 
 /** Icon name (lucide) for a stop type. */
 export function stopIconName(type: string): string {

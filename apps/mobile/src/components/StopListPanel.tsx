@@ -1,16 +1,17 @@
-import { useState } from "react";
+/** Stops list sheet. Each stop shows its letter (A, B, C…) and can be
+ *  reordered with the up/down arrows. Adding a stop hands off to the
+ *  unified search card on the map (DestinationSearch in stop mode). */
+
 import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { colors } from "../design/styles";
-import { Icon, type IconName } from "./Icon";
-import { stopIconName, stopColor } from "../route/route";
-import { usePlaceSearch } from "../utils/usePlaceSearch";
+import { Icon } from "./Icon";
+import { stopColor } from "../route/route";
 import { stopListPanelStyles } from "./StopListPanel.styles";
 
 export interface RouteStopItem {
@@ -20,50 +21,30 @@ export interface RouteStopItem {
   label: string;
   type: string;
   order: number;
+  letter?: string;
 }
 
 interface StopListPanelProps {
-  accessToken?: string;
   stops: RouteStopItem[];
-  latestFix: { lat: number; lng: number } | null;
-  onAddStop: (input: { lat: number; lng: number; type: string; label?: string }) => void;
   onSelectStop: (stop: RouteStopItem) => void;
+  onMoveStop: (fromIndex: number, toIndex: number) => void;
+  onRequestAddStop?: () => void;
   onClose?: () => void;
-  busy?: boolean;
   error?: string;
-}
-
-const ICON_NAMES: Record<string, IconName> = {
-  fuel: "Fuel",
-  wine: "Wine",
-  bed: "Bed",
-  map: "MapPin",
-};
-
-function StopIcon({ type }: { type: string }) {
-  const name = ICON_NAMES[stopIconName(type)] ?? "MapPin";
-  return <Icon name={name} size={14} color={colors.destructiveForeground} />;
+  maxStops?: number;
 }
 
 export function StopListPanel({
-  accessToken = "",
   stops,
-  latestFix,
-  onAddStop,
   onSelectStop,
+  onMoveStop,
+  onRequestAddStop,
   onClose,
-  busy,
   error,
+  maxStops = 8,
 }: StopListPanelProps) {
-  const [type, setType] = useState("fuel");
-  const [search, setSearch] = useState("");
-  const { results: places, loading, complete, error: searchError, retry } =
-    usePlaceSearch(accessToken, search);
-
   const styles = StyleSheet.create(stopListPanelStyles);
-  const filtered = stops.filter((s) =>
-    search === "" || s.label.toLowerCase().includes(search.toLowerCase()) || s.type.toLowerCase().includes(search.toLowerCase()),
-  );
+  const atLimit = stops.length >= maxStops;
 
   return (
     <ScrollView
@@ -72,122 +53,93 @@ export function StopListPanel({
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
     >
-      {onClose && (
-        <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-          <Icon name="Close" size={20} color={colors.mutedForeground} />
-        </TouchableOpacity>
-      )}
-      <View style={styles.headerRow}>
-        <Text style={styles.panelTitle}>Route</Text>
-        <Text style={styles.countBadge}>{filtered.length} stops</Text>
-      </View>
-      <TextInput
-        style={styles.searchInput}
-        value={search}
-        onChangeText={setSearch}
-        placeholder="Search stops or places…"
-        placeholderTextColor={colors.mutedForeground}
-        autoCapitalize="none"
-      />
-      {filtered.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>
-            {stops.length ? "No stops match this search" : "No stops yet"}
-          </Text>
-          <Text style={styles.emptyBody}>
-            {stops.length ? "Search the map to add a place." : "Add a stop at your current location."}
-          </Text>
-        </View>
-      ) : (
-        filtered.map((stop) => (
-          <TouchableOpacity
-            key={stop.id}
-            style={styles.stopRow}
-            onPress={() => onSelectStop(stop)}
-          >
-            <View style={[styles.stopIcon, { backgroundColor: stopColor(stop.type) }]}>
-              <StopIcon type={stop.type} />
-            </View>
-            <View style={styles.stopInfo}>
-              <Text style={styles.stopType}>{stop.label}</Text>
-              <Text style={styles.stopCoords}>
-                {`${stop.lat.toFixed(4)}, ${stop.lng.toFixed(4)}`}
-              </Text>
-            </View>
-            <View style={styles.orderBadge}>
-              <Text style={styles.orderBadgeText}>{stop.order + 1}</Text>
-            </View>
-            <Icon name="ChevronRight" size={14} color={colors.mutedForeground} />
-          </TouchableOpacity>
-        ))
-      )}
-      {!!search.trim() && (
-        <View style={styles.placeResults}>
-          <Text style={styles.addTitle}>Places on the map</Text>
-          {places.map((place) => (
-            <TouchableOpacity
-              key={`${place.label}-${place.coordinate.join(",")}`}
-              accessibilityRole="button"
-              accessibilityLabel={`Add ${place.label} as a ${type} stop`}
-              style={styles.placeRow}
-              onPress={() => {
-                onAddStop({
-                  lat: place.coordinate[1],
-                  lng: place.coordinate[0],
-                  type,
-                  label: place.label,
-                });
-                setSearch("");
-              }}
-            >
-              <Icon name="MapPin" size={16} color={colors.primary} />
-              <Text style={styles.placeText}>{place.label}</Text>
+      <View style={styles.inner}>
+        <View style={styles.headerRow}>
+          <View style={styles.headerText}>
+            <Text style={styles.panelTitle}>Route stops</Text>
+            <Text style={styles.countBadge}>
+              {stops.length}/{maxStops}
+            </Text>
+          </View>
+          {onClose && (
+            <TouchableOpacity style={styles.closeButton} onPress={onClose} accessibilityLabel="Close stops">
+              <Icon name="Close" size={20} color={colors.mutedForeground} />
             </TouchableOpacity>
-          ))}
-          {loading && <Text style={styles.hint}>Searching map…</Text>}
-          {complete && !searchError && places.length === 0 && (
-            <Text style={styles.hint}>No places found.</Text>
           )}
-          {!!searchError && (
-            <View style={styles.searchFeedback}>
-              <Text style={styles.error}>{searchError}</Text>
+        </View>
+
+        {stops.length === 0 ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>No stops yet</Text>
+            <Text style={styles.emptyBody}>
+              Add a stop from the search bar on the map.
+            </Text>
+          </View>
+        ) : (
+          stops.map((stop, index) => (
+            <View key={stop.id} style={styles.stopRowContainer}>
               <TouchableOpacity
                 accessibilityRole="button"
-                onPress={retry}
+                accessibilityLabel={`Stop ${stop.letter ?? stop.order + 1}: ${stop.label}`}
+                onPress={() => onSelectStop(stop)}
+                style={styles.stopRow}
+                activeOpacity={0.7}
               >
-                <Text style={styles.retry}>Retry</Text>
+                <View style={[styles.stopIcon, { backgroundColor: stopColor(stop.type) }]}>
+                  <Text style={styles.letterBadge}>{stop.letter ?? String.fromCharCode(65 + index)}</Text>
+                </View>
+                <View style={styles.stopInfo}>
+                  <Text style={styles.stopType}>{stop.label}</Text>
+                  <Text style={styles.stopCoords}>
+                    {`${stop.lat.toFixed(4)}, ${stop.lng.toFixed(4)}`}
+                  </Text>
+                </View>
+                <View style={styles.reorder}>
+                  {index > 0 && (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={`Move ${stop.label} up`}
+                      onPress={() => onMoveStop(index, index - 1)}
+                      style={styles.reorderButton}
+                      activeOpacity={0.7}
+                    >
+                      <Icon name="ArrowUp" size={14} color={colors.mutedForeground} />
+                    </TouchableOpacity>
+                  )}
+                  {index < stops.length - 1 && (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={`Move ${stop.label} down`}
+                      onPress={() => onMoveStop(index, index + 1)}
+                      style={styles.reorderButton}
+                      activeOpacity={0.7}
+                    >
+                      <Icon name="ArrowDown" size={14} color={colors.mutedForeground} />
+                    </TouchableOpacity>
+                  )}
+                </View>
+                <Icon name="ChevronRight" size={14} color={colors.mutedForeground} />
               </TouchableOpacity>
             </View>
-          )}
+          ))
+        )}
+
+        <View style={styles.divider} />
+
+        <TouchableOpacity
+          style={[styles.button, atLimit && styles.buttonDisabled]}
+          activeOpacity={0.7}
+          accessibilityLabel="Add a stop"
+          onPress={atLimit ? undefined : onRequestAddStop}
+          disabled={atLimit}
+        >
+          <Icon name="MapPin" size={18} color={colors.primaryForeground} />
+          <Text style={[styles.buttonText, atLimit && styles.buttonTextDisabled]}>
+            {atLimit ? "Stop limit reached" : "Add a stop"}
+          </Text>
+        </TouchableOpacity>
+        {!!error && <Text style={styles.error}>{error}</Text>}
         </View>
-      )}
-      <View style={styles.divider} />
-      <Text style={styles.addTitle}>Add stop</Text>
-      <TextInput
-        style={styles.typeInput}
-        value={type}
-        onChangeText={setType}
-        placeholder="fuel / food / rest"
-        placeholderTextColor={colors.mutedForeground}
-        autoCapitalize="none"
-      />
-      <TouchableOpacity
-        style={[styles.button, (busy || !latestFix) && styles.buttonDisabled]}
-        activeOpacity={0.8}
-        disabled={busy || !latestFix}
-        onPress={() => {
-          if (!latestFix) return;
-          onAddStop({ lat: latestFix.lat, lng: latestFix.lng, type });
-        }}
-      >
-        <Text style={styles.buttonText}>
-          {busy ? "Adding…" : "Add stop"}
-        </Text>
-      </TouchableOpacity>
-      {!latestFix && (
-        <Text style={styles.hint}>Show your location to add a stop.</Text>
-      )}
-      {!!error && <Text style={styles.error}>{error}</Text>}
-    </ScrollView>
+      </ScrollView>
   );
 }
