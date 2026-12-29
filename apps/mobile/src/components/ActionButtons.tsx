@@ -56,14 +56,13 @@ const styles = StyleSheet.create({
   button: {
     flex: 1,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
+    borderRadius: radii.full,
     paddingVertical: spacing[2],
     alignItems: "center",
     justifyContent: "center",
     minHeight: 56,
     minWidth: 72,
+    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15)",
   },
   sosButton: {
     flex: 1,

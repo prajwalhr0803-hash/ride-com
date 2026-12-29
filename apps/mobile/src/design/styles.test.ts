@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { colors, fontSizes, radii, spacing } from "./styles";
 
 describe("design styles", () => {
-  it("exports color tokens", () => {
-    expect(colors.background).toBe("#0c1114");
-    expect(colors.foreground).toBe("#f3f4ec");
-    expect(colors.primary).toBe("#d5ea72");
-    expect(colors.destructive).toBe("#c43c2e");
+  it("exports GM3 color tokens", () => {
+    expect(colors.background).toBe("#131314");
+    expect(colors.foreground).toBe("#e3e3e3");
+    expect(colors.primary).toBe("#a8c7fa");
+    expect(colors.destructive).toBe("#b3261e");
+    expect(colors.navTurn).toBe("#00654f");
   });
 
   it("exports font size tokens", () => {
@@ -16,9 +17,9 @@ describe("design styles", () => {
     expect(fontSizes["4xl"]).toBe(36);
   });
 
-  it("exports radius tokens", () => {
+  it("exports Material 3 radius tokens", () => {
     expect(radii.full).toBe(9999);
-    expect(radii.lg).toBe(8);
+    expect(radii.lg).toBe(20);
   });
 
   it("exports spacing tokens", () => {

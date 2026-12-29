@@ -31,7 +31,7 @@ export function SosButton({
 const styles = StyleSheet.create({
   button: {
     backgroundColor: colors.destructive,
-    borderRadius: radii.lg,
+    borderRadius: radii.full,
     paddingVertical: spacing[2],
     alignItems: "center",
     justifyContent: "center",

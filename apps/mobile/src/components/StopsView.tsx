@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { colors, fontSizes, radii, spacing } from "../design/styles";
 
 /** One stop shown in the list. */
 export interface StopViewItem {
@@ -68,7 +69,7 @@ export function StopsView({
         value={type}
         onChangeText={setType}
         placeholder="fuel / food / rest"
-        placeholderTextColor="#737373"
+        placeholderTextColor={colors.mutedForeground}
         autoCapitalize="none"
       />
       <TouchableOpacity
@@ -94,47 +95,48 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "#171717",
-    padding: 16,
-    gap: 10,
+    backgroundColor: colors.background,
+    padding: spacing[4],
+    gap: spacing[3],
     zIndex: 10,
   },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  headerTitle: { color: "#fafafa", fontSize: 20, fontWeight: "600" },
+  headerTitle: { color: colors.foreground, fontSize: fontSizes.xl, fontWeight: "600" },
   closeButton: { padding: 4 },
-  closeText: { color: "#a3a3a3", fontSize: 20 },
-  listTitle: { color: "#a3a3a3", fontSize: 14 },
-  empty: { color: "#737373", fontSize: 14 },
+  closeText: { color: colors.mutedForeground, fontSize: fontSizes.xl },
+  listTitle: { color: colors.mutedForeground, fontSize: fontSizes.sm },
+  empty: { color: colors.mutedForeground, fontSize: fontSizes.sm },
   stopRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: "#2a2a2a",
+    borderBottomColor: colors.border,
   },
-  stopType: { color: "#fafafa", fontSize: 14, fontWeight: "600" },
-  stopCoords: { color: "#737373", fontSize: 13 },
-  stopBy: { color: "#737373", fontSize: 12 },
-  addTitle: { color: "#a3a3a3", fontSize: 14 },
+  stopType: { color: colors.foreground, fontSize: fontSizes.sm, fontWeight: "600" },
+  stopCoords: { color: colors.mutedForeground, fontSize: 13 },
+  stopBy: { color: colors.mutedForeground, fontSize: fontSizes.xs },
+  addTitle: { color: colors.mutedForeground, fontSize: fontSizes.sm },
   input: {
-    backgroundColor: "#0a0a0a",
-    color: "#fafafa",
-    borderRadius: 10,
+    backgroundColor: colors.input,
+    color: colors.foreground,
+    borderRadius: radii.lg,
     padding: 12,
-    fontSize: 16,
+    fontSize: fontSizes.base,
   },
   button: {
-    backgroundColor: "#2563eb",
-    borderRadius: 10,
+    backgroundColor: colors.primary,
+    borderRadius: radii.full,
     paddingVertical: 12,
     alignItems: "center",
-    minHeight: 44,
+    justifyContent: "center",
+    minHeight: 48,
     opacity: 1,
   },
   buttonDisabled: {
     opacity: 0.5,
   },
-  buttonText: { color: "#ffffff", fontSize: 16, fontWeight: "600" },
-  error: { color: "#f87171", fontSize: 14 },
+  buttonText: { color: colors.primaryForeground, fontSize: fontSizes.base, fontWeight: "600" },
+  error: { color: colors.destructiveForeground, backgroundColor: colors.errorContainer, borderRadius: radii.md, padding: spacing[3], fontSize: fontSizes.sm },
 });

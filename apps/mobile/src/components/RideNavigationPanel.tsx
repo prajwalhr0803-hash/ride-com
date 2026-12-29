@@ -97,8 +97,7 @@ const styles = StyleSheet.create({
     padding: spacing[4],
     borderRadius: radii.xl,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    boxShadow: "0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3)",
   },
   rideStatus: {
     alignSelf: "flex-start",
@@ -117,7 +116,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing[3],
-    borderRadius: radii.lg,
+    borderRadius: radii.full,
     backgroundColor: colors.secondary,
   },
   secondaryButtonText: {
@@ -130,7 +129,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radii.lg,
+    borderRadius: radii.full,
     backgroundColor: colors.destructive,
   },
   endButtonText: {

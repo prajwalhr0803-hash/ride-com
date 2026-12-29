@@ -1,34 +1,44 @@
-/** Design tokens extracted from @prajwalraopersonal/my-ui (dark theme).
- *  Single source of truth for color, typography, radius and shadow across
- *  all RideCom mobile screens. Keeps the app consistent with the web design
- *  system without importing web-only components into React Native. */
+/** Design tokens replicating Google Maps GM3 (UI_REFERENCE.md):
+ *  dark Geo palette (surface #131314, primary #a8c7fa / #0b57d0,
+ *  turn card #00654f), Roboto typescale, Material 3 pill radii.
+ *  One dark theme — the app is used on the road at night/glare combined.
+ *  Google Sans is proprietary and not bundled; Roboto is the Android
+ *  system face Google Sans Text is metrically derived from. */
 
 export const tokens = {
-  /* Colors (my-ui dark theme CSS variables) */
+  /* Colors — GM3 dark sys roles from UI_REFERENCE.md §1 (GM3 Core/Geo) */
   color: {
-    background: "#0c1114",
-    foreground: "#f3f4ec",
-    card: "#151e22",
-    cardForeground: "#f3f4ec",
-    primary: "#d5ea72",
-    primaryForeground: "#1a2210",
-    secondary: "#222e33",
-    secondaryForeground: "#f3f4ec",
-    muted: "#202a2f",
-    mutedForeground: "#a6b2b4",
-    accent: "#29363a",
-    accentForeground: "#f3f4ec",
-    destructive: "#c43c2e",
+    background: "#131314",
+    foreground: "#e3e3e3",
+    card: "#1e1f20",
+    cardForeground: "#e3e3e3",
+    primary: "#a8c7fa",
+    primaryForeground: "#062e6f",
+    secondary: "#282a2c",
+    secondaryForeground: "#e3e3e3",
+    muted: "#1b1b1b",
+    mutedForeground: "#c4c7c5",
+    accent: "#37393b",
+    accentForeground: "#e3e3e3",
+    destructive: "#b3261e",
     destructiveForeground: "#ffffff",
-    border: "rgba(243, 244, 236, 0.12)",
-    input: "#1b262b",
-    ring: "#d5ea72",
-    overlay: "rgba(5, 9, 10, 0.72)",
+    border: "#444746",
+    input: "#1e1f20",
+    ring: "#a8c7fa",
+    overlay: "rgba(32, 33, 36, 0.72)",
+    primaryContainer: "#0842a0",
+    onPrimaryContainer: "#d3e3fd",
+    errorContainer: "#8c1d18",
+    onErrorContainer: "#fff9dedc",
+    navTurn: "#00654f",
+    navTurnNext: "#00513e",
+    onNavTurnMuted: "#ceead6",
+    success: "#6dd58c",
   },
-  /* Typography (my-ui: Geist Variable sans, Georgia heading) */
+  /* Typography — GM3/Geo typescale: Roboto at 12/14/16/20/24/32/36 */
   font: {
-    sans: "'Geist Variable', sans-serif",
-    heading: 'Georgia, "Times New Roman", serif',
+    sans: "Roboto",
+    heading: "Roboto",
   },
   fontSize: {
     xs: 12,
@@ -37,7 +47,7 @@ export const tokens = {
     lg: 18,
     xl: 20,
     "2xl": 24,
-    "3xl": 30,
+    "3xl": 32,
     "4xl": 36,
   },
   fontWeight: {
@@ -47,25 +57,25 @@ export const tokens = {
     bold: "700",
   },
   lineHeight: {
-    tight: 1.25,
-    snug: 1.375,
+    tight: 1.2,
+    snug: 1.33,
     normal: 1.5,
-    relaxed: 1.625,
+    relaxed: 1.6,
   },
   letterSpacing: {
-    tight: -0.02,
+    tight: -0.01,
     normal: 0,
   },
-  /* Radius (my-ui: --radius = 0.5rem, scaled variants) */
+  /* Radius — Material 3: pill buttons, 28dp sheets/cards */
   radius: {
-    sm: 4,
-    md: 6,
-    lg: 8,
-    xl: 10,
-    "2xl": 12,
+    sm: 8,
+    md: 12,
+    lg: 20,
+    xl: 28,
+    "2xl": 32,
     full: 9999,
   },
-  /* Spacing (8px grid) */
+  /* Spacing (8px grid, unchanged) */
   space: {
     1: 4,
     2: 8,
@@ -75,11 +85,11 @@ export const tokens = {
     6: 24,
     8: 32,
   },
-  /* Shadows (my-ui dark theme) */
+  /* Elevation — GM3 tonal surfaces; depth via boxShadow, not borders */
   shadow: {
-    sm: "0 1px 2px rgba(19, 21, 25, 0.05)",
-    md: "0 2px 4px rgba(19, 21, 25, 0.06), 0 10px 28px -8px rgba(19, 21, 25, 0.16)",
-    lg: "0 4px 8px rgba(19, 21, 25, 0.06), 0 16px 40px -8px rgba(19, 21, 25, 0.22)",
+    sm: "0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15)",
+    md: "0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15)",
+    lg: "0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3)",
   },
 } as const;
 

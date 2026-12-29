@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { colors, radii } from "../design/styles";
 import { Icon } from "./Icon";
 
 import {
@@ -57,7 +58,7 @@ export function EmergencyContacts({
               style={styles.removeBtn}
               onPress={() => handleRemoveContact(c.id)}
             >
-              <Icon name="AlertCircle" size={16} color="#ff7a59" />
+              <Icon name="AlertCircle" size={16} color={colors.destructive} />
             </TouchableOpacity>
           </View>
         ))
@@ -68,7 +69,7 @@ export function EmergencyContacts({
           value={newContact.name}
           onChangeText={(text) => setNewContact({ ...newContact, name: text })}
           placeholder="Name"
-          placeholderTextColor="#a6adb5"
+          placeholderTextColor={colors.mutedForeground}
           maxLength={30}
         />
         <TextInput
@@ -76,7 +77,7 @@ export function EmergencyContacts({
           value={newContact.phone}
           onChangeText={(text) => setNewContact({ ...newContact, phone: text })}
           placeholder="Phone"
-          placeholderTextColor="#a6adb5"
+          placeholderTextColor={colors.mutedForeground}
           keyboardType="phone-pad"
           maxLength={15}
         />
@@ -85,7 +86,7 @@ export function EmergencyContacts({
           value={newContact.relation}
           onChangeText={(text) => setNewContact({ ...newContact, relation: text })}
           placeholder="Relation"
-          placeholderTextColor="#a6adb5"
+          placeholderTextColor={colors.mutedForeground}
           maxLength={20}
         />
         <TouchableOpacity style={styles.addContactBtn} onPress={handleSaveContact}>
@@ -101,13 +102,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionTitle: {
-    color: "#f4f5f7",
+    color: colors.foreground,
     fontSize: 16,
     fontWeight: "700",
     marginBottom: 10,
   },
   emptyText: {
-    color: "#a6adb5",
+    color: colors.mutedForeground,
     fontSize: 14,
     textAlign: "center",
     paddingVertical: 16,
@@ -118,22 +119,22 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(244, 245, 247, 0.08)",
+    borderBottomColor: colors.border,
   },
   contactInfo: {
     flex: 1,
   },
   contactName: {
-    color: "#f4f5f7",
+    color: colors.foreground,
     fontSize: 15,
     fontWeight: "600",
   },
   contactPhone: {
-    color: "#a6adb5",
+    color: colors.mutedForeground,
     fontSize: 13,
   },
   contactRelation: {
-    color: "#7d8cff",
+    color: colors.primary,
     fontSize: 12,
     fontWeight: "500",
   },
@@ -147,25 +148,23 @@ const styles = StyleSheet.create({
   },
   contactInput: {
     flex: 1,
-    backgroundColor: "rgba(244, 245, 247, 0.26)",
-    borderWidth: 1,
-    borderColor: "rgba(244, 245, 247, 0.16)",
-    borderRadius: 10,
-    color: "#f4f5f7",
+    backgroundColor: colors.input,
+    borderRadius: radii.lg,
+    color: colors.foreground,
     fontSize: 14,
     paddingHorizontal: 10,
     paddingVertical: 10,
   },
   addContactBtn: {
-    backgroundColor: "#2438e0",
-    borderRadius: 10,
+    backgroundColor: colors.primary,
+    borderRadius: radii.full,
     paddingVertical: 10,
     paddingHorizontal: 14,
     alignItems: "center",
   },
   addContactText: {
-    color: "#ffffff",
+    color: colors.primaryForeground,
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "600",
   },
 });
