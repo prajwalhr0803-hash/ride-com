@@ -16,17 +16,15 @@ const route: RoutePlan = {
 
 function renderFlow(overrides: Partial<Parameters<typeof useStopFlow>[0]> = {}) {
   const onAddStop = vi.fn();
-  const onSelectDestination = vi.fn();
   const hook = renderHook(() =>
     useStopFlow({
       route,
       origin: { lat: 12.97, lng: 77.59 },
       onAddStop,
-      onSelectDestination,
       ...overrides,
     }),
   );
-  return { ...hook, onAddStop, onSelectDestination };
+  return { ...hook, onAddStop };
 }
 
 describe("useStopFlow", () => {
@@ -65,9 +63,4 @@ describe("useStopFlow", () => {
     expect(onAddStop).toHaveBeenCalledWith(expect.objectContaining({ label: "Dropped pin", lat: 13, lng: 77.6 }));
   });
 
-  it("start navigation selects the next pending stop in preview order", () => {
-    const { result, onSelectDestination } = renderFlow();
-    act(() => result.current.onStartNavigationToNextStop());
-    expect(onSelectDestination).toHaveBeenCalledWith([77.65, 12.99]);
-  });
 });

@@ -19,6 +19,17 @@ vi.mock("react-native", () => ({
     absoluteFillObject: {},
   },
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
+  Pressable: ({ children, onPress, accessibilityLabel, disabled }: {
+    children?: ReactNode;
+    onPress?: () => void;
+    accessibilityLabel?: string;
+    disabled?: boolean;
+    style?: unknown;
+  }) => (
+    <button aria-label={accessibilityLabel} disabled={disabled} onClick={() => void onPress?.()}>
+      {children}
+    </button>
+  ),
   TouchableOpacity: ({
     children,
     onPress,
@@ -74,7 +85,6 @@ const playerState: SpotifyPlayerState = {
 const baseProps = {
   navigationActive: false,
   isHidden: false,
-  onToggleHidden: vi.fn(),
   onConnect: vi.fn(),
   onRetry: vi.fn(),
   onOpenSpotify: vi.fn(),
@@ -162,7 +172,7 @@ describe("SpotifyMusicCard", () => {
         onShowTrackInfoAccess={onShowTrackInfoAccess}
       />,
     );
-    expect(screen.getByText("Playback controls are live")).toBeTruthy();
+    expect(screen.getByText("Controls work — allow access for track names")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show track names" }));
     expect(onShowTrackInfoAccess).toHaveBeenCalledTimes(1);
     // Transport stays available even without track info.

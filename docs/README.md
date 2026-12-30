@@ -31,6 +31,9 @@ No code or behaviour change lands without one.
 
 | Date | Entry | Commit |
 | --- | --- | --- |
+| 2026-12-30 | [SOS/pullover member alerts + colored toasts, viewer invite, panel collapse fix](log/2026-12-30-alert-toasts-viewer-invite.md) | this commit |
+| 2026-12-30 | [Bottom bar removal, safety row, GPS recenter, Spotify card rebuild](log/2026-12-30-safety-row-spotify-controls.md) | this commit |
+| 2026-12-30 | [Sequential stop navigation — one by one, arrival choice](log/2026-12-30-sequential-stop-navigation.md) | this commit |
 | 2026-12-30 | [Google-style route panel (no drawers) + in-app Spotify control](log/2026-12-30-google-style-route-panel-spotify.md) | this commit |
 | 2026-12-30 | [Wireframe multi-stop flow — search, edit list, preview](log/2026-12-30-wireframe-multistop-flow.md) | this commit |
 | 2026-12-29 | [Google Maps light theme, unified search/add-stop, SOS/pullover rideId fix](log/2026-12-29-gmaps-light-unified-search.md) | this commit |

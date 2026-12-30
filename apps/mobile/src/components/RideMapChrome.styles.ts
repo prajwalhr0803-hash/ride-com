@@ -22,6 +22,9 @@ export const rideMapChromeStyles = {
     fontWeight: "600" as const,
     textAlign: "center" as const,
   },
+  toastSuccess: { backgroundColor: colors.success },
+  toastDanger: { backgroundColor: colors.destructive },
+  toastTextOnColor: { color: colors.primaryForeground },
   gpsRow: {
     position: "absolute" as const,
     left: spacing[4],

@@ -55,7 +55,8 @@ export type IconName =
   | "Plus"
   | "Pencil"
   | "Trash"
-  | "Check";
+  | "Check"
+  | "Bike";
 
 const ICONS: Record<IconName, { sf: SymbolName; material: MaterialIconName }> = {
   User: { sf: "person.crop.circle.fill", material: "person" },
@@ -107,6 +108,7 @@ const ICONS: Record<IconName, { sf: SymbolName; material: MaterialIconName }> = 
   Pencil: { sf: "pencil", material: "edit" },
   Trash: { sf: "trash", material: "delete" },
   Check: { sf: "checkmark", material: "check" },
+  Bike: { sf: "bicycle", material: "two-wheeler" },
 };
 
 interface IconProps {

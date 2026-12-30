@@ -3,9 +3,7 @@
  *  navigation. The panel itself (expanded/collapsed, active field) is
  *  local UI state in RouteSearchPanel — there are no sheets/drawers. */
 import { useMemo, useState } from "react";
-import type { Coordinate } from "../navigation/navigation";
 import {
-  nextPendingStop,
   orderedStops,
   type RoutePlan,
   type RouteStop,
@@ -30,7 +28,6 @@ interface UseStopFlowDeps {
   route: RoutePlan;
   origin: { lat: number; lng: number } | null;
   onAddStop: (input: StopFlowInput) => void;
-  onSelectDestination: (coordinate: Coordinate) => void;
 }
 
 export interface StopFlow {
@@ -42,12 +39,11 @@ export interface StopFlow {
   onAddStopCandidate: (candidate: StopCandidate) => void;
   onDropPinRequest: () => void;
   onPinDropped: (lat: number, lng: number) => void;
-  onStartNavigationToNextStop: () => void;
 }
 
 const MAX_RECENT = 5;
 
-export function useStopFlow({ route, origin, onAddStop, onSelectDestination }: UseStopFlowDeps): StopFlow {
+export function useStopFlow({ route, origin, onAddStop }: UseStopFlowDeps): StopFlow {
   const [pinDropMode, setPinDropMode] = useState(false);
   const [orderMode, setOrderMode] = useState<StopOrderMode>("fastest");
   const [recentSearches, setRecentSearches] = useState<StopCandidate[]>([]);
@@ -95,10 +91,6 @@ export function useStopFlow({ route, origin, onAddStop, onSelectDestination }: U
     onPinDropped: (lat, lng) => {
       setPinDropMode(false);
       addCandidate({ lat, lng, label: "Dropped pin" });
-    },
-    onStartNavigationToNextStop: () => {
-      const next = nextPendingStop(previewStops);
-      if (next) onSelectDestination([next.lng, next.lat]);
     },
   };
 }

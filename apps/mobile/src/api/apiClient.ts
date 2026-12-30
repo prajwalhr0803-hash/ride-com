@@ -34,6 +34,13 @@ export interface Stop {
   createdAt: number;
 }
 
+/** Spectator share link minted by POST /rides/{id}/shares. */
+export interface ShareLink {
+  id: string;
+  token: string;
+  expiresAt: string;
+}
+
 /** Body for POST /rides/{id}/stops. */
 export interface CreateStopInput {
   lat: number;
@@ -115,6 +122,11 @@ export class ApiClient {
   /** List all stops for a ride, oldest first. */
   async listStops(token: string, rideId: string): Promise<Stop[]> {
     return this.get<Stop[]>(`/rides/${rideId}/stops`, token);
+  }
+
+  /** Mint an expiring spectator share link for this rider (default 4h). */
+  async createShare(token: string, rideId: string): Promise<ShareLink> {
+    return this.post<ShareLink>(`/rides/${rideId}/shares`, token, {});
   }
 
   /** Add a stop suggested by the rider (uses the latest GPS fix for lat/lng). */

@@ -10,6 +10,7 @@ import {
   orderedStops,
   removeStop,
   routeWaypoints,
+  setStopStatus,
   stopColor,
   stopIconName,
   stopStatusColor,
@@ -120,6 +121,12 @@ describe("route", () => {
     expect(manual.map((s) => s.id)).toEqual(["a", "b"]);
     expect(nextPendingStop(manual)?.id).toBe("b");
     expect(nextPendingStop([])).toBeNull();
+  });
+
+  it("setStopStatus changes only the targeted stop", () => {
+    const result = setStopStatus(plan, "m1", "done");
+    expect(result.stops.find((s) => s.id === "m1")?.status).toBe("done");
+    expect(result.stops.find((s) => s.id === "m2")?.status).toBe("pending");
   });
 
   it("failStop moves the stop to the end as pending (logic 6b)", () => {

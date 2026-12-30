@@ -65,6 +65,12 @@
 
 - `usePlaceSearch(accessToken: string, query: string)` — Debounces Mapbox place search and keeps stale network responses out of the UI.
 
+## apps/mobile/src/utils
+
+### viewerLink.ts
+
+- `buildViewerLink(token: string, baseUrl: string = process.env.EXPO_PUBLIC_SPECTATOR_URL ?? "http://localhost:5173",): string` — Builds the spectator viewer URL for a share token: the spectator app
+
 ## apps/spectator/src/utils
 
 ### watch.ts

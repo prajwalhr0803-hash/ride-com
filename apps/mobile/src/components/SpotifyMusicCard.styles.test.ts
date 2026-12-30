@@ -10,12 +10,15 @@ vi.mock("react-native", () => ({
 import { spotifyMusicCardStyles } from "./SpotifyMusicCard.styles";
 
 describe("SpotifyMusicCard styles", () => {
-  it("defines all expected style keys", () => {
-    expect(spotifyMusicCardStyles).toBeDefined();
-    expect(spotifyMusicCardStyles.container).toBeDefined();
+  it("sizes to content (no fixed height that clips the transport row)", () => {
     expect(spotifyMusicCardStyles.card).toBeDefined();
-    expect(spotifyMusicCardStyles.controlsRow).toBeDefined();
-    expect(spotifyMusicCardStyles.playPauseButton).toBeDefined();
-    expect(spotifyMusicCardStyles.navPlayPauseButton).toBeDefined();
+    expect("height" in spotifyMusicCardStyles.card).toBe(false);
+    expect("overflow" in spotifyMusicCardStyles.card).toBe(false);
+  });
+
+  it("lets text shrink and ellipsize instead of overflowing", () => {
+    expect(spotifyMusicCardStyles.textBlock).toMatchObject({ flex: 1, minWidth: 0 });
+    expect(spotifyMusicCardStyles.transportButton).toMatchObject({ width: 52, height: 52 });
+    expect(spotifyMusicCardStyles.playPauseButton).toMatchObject({ width: 64, height: 64 });
   });
 });
