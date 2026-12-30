@@ -25,6 +25,8 @@ export default function App() {
     handleDownloadOffline,
     handleAddStop,
     handleMoveStop,
+    handleUpdateStop,
+    handleDeleteStop,
     actionStatus,
     packStatus,
     queueCount,
@@ -50,6 +52,8 @@ export default function App() {
     onSpotifyRetry,
     onSpotifyOpenSpotify,
     onSpotifyOpenStore,
+    spotifyTrackInfoAccessGranted,
+    onSpotifyShowTrackInfoAccess,
   } = useApp();
   const [viewingProfile, setViewingProfile] = useState(false);
 
@@ -121,6 +125,8 @@ export default function App() {
           onDownloadOffline={handleDownloadOffline}
           onAddStop={handleAddStop}
           onMoveStop={handleMoveStop}
+          onUpdateStop={handleUpdateStop}
+          onDeleteStop={handleDeleteStop}
           onMediaPlayPause={handleMediaPlayPause}
           onMediaNext={handleMediaNext}
           onMediaPrevious={handleMediaPrevious}
@@ -134,6 +140,8 @@ export default function App() {
           onSpotifyRetry={onSpotifyRetry}
           onSpotifyOpenSpotify={onSpotifyOpenSpotify}
           onSpotifyOpenStore={onSpotifyOpenStore}
+          spotifyTrackInfoAccessGranted={spotifyTrackInfoAccessGranted}
+          onSpotifyShowTrackInfoAccess={onSpotifyShowTrackInfoAccess}
           onShareJamLink={() => void handleShareJamLink("")}
           error={error}
           actionStatus={actionStatus}

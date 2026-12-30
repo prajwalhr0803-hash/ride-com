@@ -25,7 +25,7 @@ describe("mapboxSearch", () => {
 
     const results = await searchPlaces("pk.test", "Brigade Road");
     expect(results).toEqual([
-      { label: "Brigade Road, Bengaluru", coordinate: [77.6, 12.9] },
+      { label: "Brigade Road, Bengaluru", coordinate: [77.6, 12.9], placeId: undefined, placeTypes: [] },
     ]);
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.mapbox.com/geocoding/v5/mapbox.places/Brigade%20Road.json?access_token=pk.test&limit=5",
@@ -47,7 +47,7 @@ describe("mapboxSearch", () => {
 
     const results = await searchPlaces("pk.test", "Mangalore");
     expect(results).toEqual([
-      { label: "Mangalore, Karnataka, India", coordinate: [74.8560, 12.9141] },
+      { label: "Mangalore, Karnataka, India", coordinate: [74.8560, 12.9141], placeId: undefined, placeTypes: [] },
     ]);
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.mapbox.com/geocoding/v5/mapbox.places/Mangalore.json?access_token=pk.test&limit=5",
@@ -73,7 +73,19 @@ describe("mapboxSearch", () => {
     });
 
     await expect(searchPlaces("pk.test", "place")).resolves.toEqual([
-      { label: "Valid place", coordinate: [77.6, 12.9] },
+      { label: "Valid place", coordinate: [77.6, 12.9], placeId: undefined, placeTypes: [] },
+    ]);
+  });
+
+  it("keeps feature id and place types for stop search tabs", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        features: [{ id: "poi.123", place_type: ["poi"], place_name: "Cafe, Road", center: [77.6, 12.9] }],
+      }),
+    });
+    await expect(searchPlaces("pk.test", "Cafe")).resolves.toEqual([
+      { label: "Cafe, Road", coordinate: [77.6, 12.9], placeId: "poi.123", placeTypes: ["poi"] },
     ]);
   });
 

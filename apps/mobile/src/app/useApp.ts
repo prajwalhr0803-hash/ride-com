@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiClient, type Session } from "../api/apiClient";
 import type { QueuedPoint } from "../interfaces/offline";
-import { emptyRoutePlan, MAX_INTERMEDIATE_STOPS, reorderStops, type RoutePlan } from "../route/route";
+import { emptyRoutePlan, type RoutePlan } from "../route/route";
+import { createRouteStopHandlers, type RouteStopInput, type StopPatch } from "./routeStopHandlers";
 import { downloadCorridorPack } from "../maps/offlinePacks";
 import { corridorBounds } from "../utils/offlineCorridor";
 import { QueueStore } from "../utils/offlineStore";
@@ -13,15 +14,14 @@ import { locateRide, toggleRideTracking } from "../utils/rideLocationActions";
 import { locationPoint } from "../utils/locationPoint";
 import { useLiveTracking } from "./useLiveTracking";
 import { clearSession, getStoredSession, initSessionStore, saveSession, type StoredSession } from "../auth/sessionStore";
-import { openURL } from "expo-linking";
-import { mediaNext, mediaPlayPause, mediaPrevious, openSpotifyJamLink } from "../utils/mediaControls";
+import { openSpotifyJamLink } from "../utils/mediaControls";
+import { useSpotifyPlayer } from "./useSpotifyPlayer";
 import type {
   SpotifyConnectionState,
   SpotifyPlayerState,
 } from "../interfaces/spotify";
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
 const FALLBACK_POINT = { lat: 12.9716, lng: 77.5946 };
-type RouteStopInput = { lat: number; lng: number; type: string; label?: string };
 interface RideMember { userId: string; name: string; lat: number; lng: number; }
 export interface UseAppReturn {
   session: Session | null; persistedSession: StoredSession | null; rideId: string | null;
@@ -35,9 +35,11 @@ export interface UseAppReturn {
   handleAddStop: (input: RouteStopInput) => void; handleSos: () => void;
   handlePullover: () => void; handleDownloadOffline: () => void;
   handleMoveStop: (fromIndex: number, toIndex: number) => void;
-  handleMediaPlayPause: () => Promise<void>;
-  handleMediaNext: () => Promise<void>;
-  handleMediaPrevious: () => Promise<void>;
+  handleUpdateStop: (id: string, patch: StopPatch) => void;
+  handleDeleteStop: (id: string) => void;
+  handleMediaPlayPause: () => void;
+  handleMediaNext: () => void;
+  handleMediaPrevious: () => void;
   handleShareJamLink: (jamLink: string) => Promise<void>;
   // Spotify
   spotifyConnectionState: SpotifyConnectionState;
@@ -49,6 +51,8 @@ export interface UseAppReturn {
   onSpotifyRetry: () => void;
   onSpotifyOpenSpotify: () => void;
   onSpotifyOpenStore: () => void;
+  spotifyTrackInfoAccessGranted: boolean;
+  onSpotifyShowTrackInfoAccess: () => void;
   members: RideMember[]; sosEvent: { userId: string; userName: string; lat: number; lng: number; triggeredAt: number } | null;
 }
 export function useApp(): UseAppReturn {
@@ -63,10 +67,8 @@ export function useApp(): UseAppReturn {
   const [packStatus, setPackStatus] = useState("");
   const [queueCount, setQueueCount] = useState(0);
   const [tracking, setTracking] = useState(false);
-  // Spotify music card state
-  const [spotifyConnectionState, setSpotifyConnectionState] = useState<SpotifyConnectionState>("not_connected");
-  const [spotifyPlayerState] = useState<SpotifyPlayerState | null>(null);
-  const [spotifyErrorMessage, setSpotifyErrorMessage] = useState("");
+  // Spotify in-app player (connect stays in-app; see useSpotifyPlayer)
+  const spotify = useSpotifyPlayer();
   const [spotifyIsHidden, setSpotifyIsHidden] = useState(false);
   const { members, sosEvent } = useLiveTracking({ session, rideId, latestPoint });
   const trackerRef = useRef<LocationTracker | null>(null);
@@ -132,49 +134,15 @@ export function useApp(): UseAppReturn {
     }
     return trackerRef.current;
   }
-  const handleAddStop = async (input: RouteStopInput) => {
-    if (!session || !rideId) return;
-    if (route.stops.length >= MAX_INTERMEDIATE_STOPS) {
-      setActionStatus("Stop limit reached — max 8 intermediate stops.");
-      return;
-    }
-    setActionStatus("Adding stop…");
-    try {
-      await apiRef.current.addStop(session.accessToken, rideId, input);
-      setRoute((prev) => ({ ...prev, stops: [...prev.stops, { id: `stop-${Date.now()}`, lat: input.lat, lng: input.lng, label: input.label ?? input.type, type: input.type, order: prev.stops.length }] }));
-      setActionStatus("Stop added.");
-    } catch { setError("Could not add stop."); setActionStatus("Could not add stop — check connection and retry."); }
-  };
-  const handleMoveStop = (fromIndex: number, toIndex: number) => {
-    if (!session || !rideId) return;
-    setRoute((prev) => reorderStops(prev, fromIndex, toIndex));
-  };
-  const handleMediaPlayPause = () => mediaPlayPause();
-  const handleMediaNext = () => mediaNext();
-  const handleMediaPrevious = () => mediaPrevious();
+  const { handleAddStop, handleMoveStop, handleUpdateStop, handleDeleteStop } = createRouteStopHandlers({
+    session, rideId, route, setRoute, setActionStatus, setError,
+    addStopToApi: (token, id, input) => apiRef.current.addStop(token, id, input),
+  });
   const handleShareJamLink = async (jamLink: string) => {
     if (!jamLink.trim()) return;
     await openSpotifyJamLink(jamLink.trim());
   };
   const onSpotifyToggleHidden = () => setSpotifyIsHidden((prev) => !prev);
-  const onSpotifyConnect = () => {
-    setSpotifyConnectionState("connecting");
-    setSpotifyErrorMessage("");
-    // Open native Spotify app; Android system media intents control playback.
-    void openURL("spotify://");
-    setSpotifyConnectionState("connected");
-  };
-  const onSpotifyRetry = () => {
-    setSpotifyConnectionState("connecting");
-    setSpotifyErrorMessage("");
-  };
-  const onSpotifyOpenSpotify = () => {
-    // Open Spotify app via deep link
-    void openURL("spotify://");
-  };
-  const onSpotifyOpenStore = () => {
-    void openURL("https://play.google.com/store/apps/details?id=com.spotify.music");
-  };
   useEffect(() => {
     if (!trackingRef.current) return;
     const iv = setInterval(async () => {
@@ -234,17 +202,20 @@ export function useApp(): UseAppReturn {
     actionStatus, packStatus, queueCount, tracking, promptAsync, ready,
     setPersistedSession,
     handleLogin, handleLogout, handleCreateRide, handleJoinRide,
-    startRideTracking, handleLocate, handleAddStop, handleMoveStop, handleMediaPlayPause, handleMediaNext, handleMediaPrevious, handleShareJamLink, handleSos, handlePullover,
+    startRideTracking, handleLocate, handleAddStop, handleMoveStop, handleUpdateStop, handleDeleteStop, handleShareJamLink, handleSos, handlePullover,
+    handleMediaPlayPause: spotify.playPause, handleMediaNext: spotify.next, handleMediaPrevious: spotify.previous,
     handleDownloadOffline, members, sosEvent,
-    // Spotify
-    spotifyConnectionState,
-    spotifyPlayerState,
-    spotifyErrorMessage,
+    // Spotify (in-app player; connect never leaves the app)
+    spotifyConnectionState: spotify.connectionState,
+    spotifyPlayerState: spotify.playerState,
+    spotifyErrorMessage: spotify.errorMessage ?? "",
     spotifyIsHidden,
     onSpotifyToggleHidden,
-    onSpotifyConnect,
-    onSpotifyRetry,
-    onSpotifyOpenSpotify,
-    onSpotifyOpenStore,
+    onSpotifyConnect: spotify.connect,
+    onSpotifyRetry: spotify.retry,
+    onSpotifyOpenSpotify: spotify.connect,
+    onSpotifyOpenStore: spotify.openStore,
+    spotifyTrackInfoAccessGranted: spotify.trackInfoAccessGranted,
+    onSpotifyShowTrackInfoAccess: spotify.showTrackInfoAccess,
   };
 }

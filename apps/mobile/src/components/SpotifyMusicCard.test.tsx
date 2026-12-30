@@ -131,4 +131,49 @@ describe("SpotifyMusicCard", () => {
     expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
   });
+
+  it("idle state explains in-app control and Connect connects in-app", () => {
+    render(<SpotifyMusicCard {...baseProps} connectionState="not_connected" playerState={null} />);
+    expect(screen.getByText("Control playback here — no app-switching")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Connect Spotify" }));
+    expect(baseProps.onConnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("not-installed state offers the store; error state offers retry", () => {
+    const { rerender } = render(
+      <SpotifyMusicCard {...baseProps} connectionState="not_installed" playerState={null} />,
+    );
+    expect(screen.getByText("Spotify isn't installed")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open Spotify store" }));
+    expect(baseProps.onOpenStore).toHaveBeenCalledTimes(1);
+    rerender(<SpotifyMusicCard {...baseProps} connectionState="error" errorMessage="No session" playerState={null} />);
+    expect(screen.getByText("Couldn't connect to Spotify")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(baseProps.onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("connected without track info offers the track-names access prompt", () => {
+    const onShowTrackInfoAccess = vi.fn();
+    render(
+      <SpotifyMusicCard
+        {...baseProps}
+        playerState={null}
+        trackInfoAccessGranted={false}
+        onShowTrackInfoAccess={onShowTrackInfoAccess}
+      />,
+    );
+    expect(screen.getByText("Playback controls are live")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show track names" }));
+    expect(onShowTrackInfoAccess).toHaveBeenCalledTimes(1);
+    // Transport stays available even without track info.
+    expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+  });
+
+  it("compact navigation mode keeps inline transport controls", () => {
+    render(<SpotifyMusicCard {...baseProps} navigationActive compact />);
+    expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Next track" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next track" }));
+    expect(baseProps.onMediaNext).toHaveBeenCalledTimes(1);
+  });
 });

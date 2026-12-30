@@ -69,8 +69,12 @@ export interface SpotifyMusicCardProps {
   connectionState: SpotifyConnectionState;
   /** Error message when connectionState is "error". */
   errorMessage: string | null;
-  /** Compact mode: when navigating, shrink to single play/pause if tight. */
+  /** Compact mode: when navigating, transport moves inline in the header. */
   compact: boolean;
+  /** Whether notification access lets the card show track names. */
+  trackInfoAccessGranted?: boolean;
+  /** Opens system notification-access settings (track-info permission). */
+  onShowTrackInfoAccess?: () => void;
 }
 
 /** Spotify App Remote SDK configuration. */

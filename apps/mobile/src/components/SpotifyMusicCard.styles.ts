@@ -2,6 +2,8 @@ import { StyleSheet } from "react-native";
 import { colors, fontSizes, radii, spacing } from "../design/styles";
 
 export const SPOTIFY_GREEN = "#1DB954";
+/** Dark glyph/text color on Spotify green — white on #1DB954 fails contrast. */
+export const ON_SPOTIFY_GREEN = "#191414";
 
 export const spotifyMusicCardStyles = StyleSheet.create({
   container: { left: spacing[3], right: spacing[3], zIndex: 40, width: "100%" },
@@ -14,13 +16,24 @@ export const spotifyMusicCardStyles = StyleSheet.create({
   },
   header: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: spacing[3],
     paddingTop: spacing[2],
     paddingBottom: spacing[1],
+    gap: spacing[2],
   },
   headerContent: { flex: 1, gap: spacing[1] },
+  spotifyBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.full,
+    backgroundColor: SPOTIFY_GREEN,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stateTitle: { color: colors.foreground, fontSize: fontSizes.sm, fontWeight: "700" },
+  stateSub: { color: colors.mutedForeground, fontSize: fontSizes.xs },
+  stateText: { color: colors.mutedForeground, fontSize: fontSizes.xs },
   connectingContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -40,28 +53,49 @@ export const spotifyMusicCardStyles = StyleSheet.create({
     backgroundColor: SPOTIFY_GREEN,
   },
   connectingText: {
-    color: colors.accentForeground,
+    color: colors.mutedForeground,
     fontSize: fontSizes.xs,
     fontWeight: "600",
     minWidth: 56,
   },
-  stateText: { color: colors.mutedForeground, fontSize: fontSizes.xs },
-  stateButton: {
-    backgroundColor: colors.muted,
+  outlineButton: {
+    minHeight: 44,
     borderRadius: radii.full,
-    paddingHorizontal: spacing[2],
-    paddingVertical: spacing[1],
+    borderWidth: 2,
+    borderColor: colors.primary,
+    paddingHorizontal: spacing[4],
+    alignItems: "center",
+    justifyContent: "center",
   },
-  stateButtonText: { color: colors.accentForeground, fontSize: fontSizes.xs, fontWeight: "600" },
+  outlineButtonText: { color: colors.primary, fontSize: fontSizes.sm, fontWeight: "700" },
+  stateButton: {
+    minHeight: 44,
+    borderRadius: radii.full,
+    borderWidth: 2,
+    borderColor: colors.primary,
+    paddingHorizontal: spacing[3],
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stateButtonText: { color: colors.primary, fontSize: fontSizes.sm, fontWeight: "700" },
   connectButton: {
     backgroundColor: SPOTIFY_GREEN,
     borderRadius: radii.full,
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[2],
-    minWidth: 80,
+    paddingHorizontal: spacing[5],
+    minHeight: 44,
+    minWidth: 96,
     alignItems: "center",
+    justifyContent: "center",
   },
-  connectButtonText: { color: "#FFFFFF", fontSize: fontSizes.xs, fontWeight: "600" },
+  connectButtonDisabled: { opacity: 0.55 },
+  connectButtonText: { color: ON_SPOTIFY_GREEN, fontSize: fontSizes.sm, fontWeight: "700" },
+  trackInfoButton: {
+    minHeight: 44,
+    paddingHorizontal: spacing[2],
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  trackInfoButtonText: { color: colors.primary, fontSize: fontSizes.xs, fontWeight: "700" },
   nowPlayingRow: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
   artwork: { width: 48, height: 48, borderRadius: 8 },
   artworkPlaceholder: {
@@ -73,10 +107,16 @@ export const spotifyMusicCardStyles = StyleSheet.create({
     justifyContent: "center",
   },
   trackInfo: { flex: 1, gap: 2 },
-  trackName: { color: colors.foreground, fontSize: fontSizes.sm, fontWeight: "600", maxWidth: "80%" },
-  trackArtist: { color: colors.mutedForeground, fontSize: fontSizes.xs, maxWidth: "80%" },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  closeButton: { padding: spacing[2] },
+  trackName: { color: colors.foreground, fontSize: fontSizes.sm, fontWeight: "600" },
+  trackArtist: { color: colors.mutedForeground, fontSize: fontSizes.xs },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: spacing[1] },
+  closeButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   controlsRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -92,6 +132,13 @@ export const spotifyMusicCardStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  controlButtonSmall: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   controlButtonDisabled: { opacity: 0.4 },
   playPauseButton: {
     width: 56,
@@ -101,6 +148,14 @@ export const spotifyMusicCardStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginHorizontal: spacing[1],
+  },
+  playPauseButtonSmall: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    backgroundColor: SPOTIFY_GREEN,
+    alignItems: "center",
+    justifyContent: "center",
   },
   navControlsRow: { justifyContent: "center", paddingVertical: spacing[1] },
   navPlayPauseButton: {

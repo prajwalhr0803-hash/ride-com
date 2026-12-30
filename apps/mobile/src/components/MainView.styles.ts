@@ -31,6 +31,12 @@ export const mainViewStyles = StyleSheet.create({
     left: spacing[4],
     right: spacing[4],
   },
+  routePanelWrap: {
+    position: "absolute",
+    left: spacing[3],
+    right: spacing[3],
+    zIndex: 30,
+  },
   navigationMessage: {
     position: "absolute",
     left: spacing[4],

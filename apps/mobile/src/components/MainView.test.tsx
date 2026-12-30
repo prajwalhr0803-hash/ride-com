@@ -16,6 +16,7 @@ function styleHeight(style: unknown): number | undefined {
 vi.mock("react-native", () => ({
   Pressable: ({ children, disabled, onPress, accessibilityLabel }: { children?: ReactNode; disabled?: boolean; onPress?: () => void; accessibilityLabel?: string }) => <button aria-label={accessibilityLabel} disabled={disabled} onClick={() => onPress?.()}>{children}</button>,
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
+  ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   TextInput: () => <input />,
   TouchableOpacity: ({ children, onPress }: { children?: ReactNode; onPress?: () => void }) => <button onClick={() => onPress?.()}>{children}</button>,
   Animated: { View: ({ children }: { children?: ReactNode }) => <div>{children}</div>, Value: class { constructor(public value: number) {} }, timing: vi.fn(() => ({ start: vi.fn() })) },
@@ -82,9 +83,6 @@ vi.mock("./ActionButtons", () => ({
     </div>
   ),
 }));
-vi.mock("./StopListPanel", () => ({
-  StopListPanel: () => <div>Route stops panel</div>,
-}));
 import { MainView } from "./MainView";
 import type { RoutePlan } from "../route/route";
 const position: QueuedPoint = {
@@ -144,6 +142,8 @@ function renderMainView(requestRoutes?: NavigationDriver["requestRoutes"]) {
       onDownloadOffline={vi.fn()}
       onAddStop={vi.fn()}
       onMoveStop={vi.fn()}
+      onUpdateStop={vi.fn()}
+      onDeleteStop={vi.fn()}
       onMediaPlayPause={vi.fn()}
       onMediaNext={vi.fn()}
       onMediaPrevious={vi.fn()}
@@ -175,7 +175,7 @@ describe("MainView", () => {
   it("keeps the ride safety and tracking actions available", () => {
     renderMainView();
     expect(screen.queryByRole("button", { name: "Plan a route" })).toBeNull();
-    expect(screen.getByText(/Ride active · 1 rider/)).toBeTruthy();
+    expect(screen.getByText(/Search stops or address/)).toBeTruthy();
     expect(screen.getByText("Start tracking")).toBeTruthy();
     expect(screen.getByText("Pull over")).toBeTruthy();
     expect(screen.getByText("SOS")).toBeTruthy();
@@ -211,9 +211,10 @@ describe("MainView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Choose destination" }));
     expect(await screen.findByText("2.4 km")).toBeTruthy();
   });
-  it("opens the native stops sheet", () => {
+  it("expands the top route panel with Your location and Add stop rows", () => {
     renderMainView();
-    fireEvent.click(screen.getByRole("button", { name: "Open route stops list" }));
-    expect(screen.getByText("Route stops panel")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Search stops or address" }));
+    expect(screen.getByText("Your location")).toBeTruthy();
+    expect(screen.getByText("Add stop")).toBeTruthy();
   });
 });

@@ -16,7 +16,7 @@
 
 ### mapboxSearch.ts
 
-- `searchPlaces(accessToken: string, query: string,): Promise<` — Mapbox geocoding search for destinations. Returns up to 5 results.
+- `searchPlaces(accessToken: string, query: string,): Promise<PlaceResult[]>`
 
 ## apps/mobile/src/utils
 
@@ -26,6 +26,17 @@
 - `mediaNext(): Promise<void>` — Skip to the next track on the active media session (Android only).
 - `mediaPrevious(): Promise<void>` — Skip to the previous track on the active media session (Android only).
 - `openSpotifyJamLink(jamLink: string): Promise<void>` — Open a native Spotify Jam link. The link is handed to the Spotify app;
+
+## apps/mobile/src/utils
+
+### mediaSession.ts
+
+- `isMediaSessionAvailable(): Promise<boolean>` — JS bridge to the local media-session native module: in-app transport
+- `getNowPlaying(): Promise<NowPlaying | null>` — Now-playing state for the Spotify session, or null when nothing is
+- `dispatchMediaTransport(action: MediaTransportAction): Promise<boolean>` — Send a transport key event to the active media session, in-app.
+- `isSpotifyInstalled(): Promise<boolean>` — Whether the Spotify app is installed. Assumes yes when the native
+- `isNotificationListenerEnabled(): Promise<boolean>` — Whether the user granted notification access for track-info reads.
+- `openNotificationListenerSettings(): Promise<void>` — Open system Settings → Notification access for this app.
 
 ## apps/mobile/src/utils
 

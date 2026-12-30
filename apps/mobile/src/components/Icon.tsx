@@ -51,7 +51,11 @@ export type IconName =
   | "MusicNote"
   | "SkipPrevious"
   | "SkipNext"
-  | "Share";
+  | "Share"
+  | "Plus"
+  | "Pencil"
+  | "Trash"
+  | "Check";
 
 const ICONS: Record<IconName, { sf: SymbolName; material: MaterialIconName }> = {
   User: { sf: "person.crop.circle.fill", material: "person" },
@@ -99,6 +103,10 @@ const ICONS: Record<IconName, { sf: SymbolName; material: MaterialIconName }> = 
   SkipPrevious: { sf: "backward.fill", material: "skip-previous" },
   SkipNext: { sf: "forward.fill", material: "skip-next" },
   Share: { sf: "square.and.arrow.up", material: "share" },
+  Plus: { sf: "plus", material: "add" },
+  Pencil: { sf: "pencil", material: "edit" },
+  Trash: { sf: "trash", material: "delete" },
+  Check: { sf: "checkmark", material: "check" },
 };
 
 interface IconProps {
