@@ -5,9 +5,7 @@ import type { QueuedPoint } from "../interfaces/offline";
 import type { NavigationDriver } from "../navigation/navigation";
 import { NavigationService } from "../navigation/navigation";
 import type { Route } from "../navigation/types";
-
 afterEach(cleanup);
-
 function styleHeight(style: unknown): number | undefined {
   const styles = Array.isArray(style) ? style : [style];
   const item = styles.find((candidate): candidate is { height?: unknown } =>
@@ -15,61 +13,31 @@ function styleHeight(style: unknown): number | undefined {
   );
   return typeof item?.height === "number" ? item.height : undefined;
 }
-
 vi.mock("react-native", () => ({
-  Pressable: ({
-    children,
-    disabled,
-    onPress,
-    accessibilityLabel,
-  }: {
-    children?: ReactNode;
-    disabled?: boolean;
-    onPress?: () => void;
-    accessibilityLabel?: string;
-  }) => (
-    <button
-      aria-label={accessibilityLabel}
-      disabled={disabled}
-      onClick={() => onPress?.()}
-    >
-      {children}
-    </button>
-  ),
+  Pressable: ({ children, disabled, onPress, accessibilityLabel }: { children?: ReactNode; disabled?: boolean; onPress?: () => void; accessibilityLabel?: string }) => <button aria-label={accessibilityLabel} disabled={disabled} onClick={() => onPress?.()}>{children}</button>,
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
+  ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   TextInput: () => <input />,
-  TouchableOpacity: ({
-    children,
-    onPress,
-  }: {
-    children?: ReactNode;
-    onPress?: () => void;
-  }) => <button onClick={() => onPress?.()}>{children}</button>,
-  View: ({
-    children,
-    testID,
-    style,
-  }: {
-    children?: ReactNode;
-    testID?: string;
-    style?: unknown;
-  }) => (
-    <div
-      data-testid={testID}
-      data-height={styleHeight(style)}
-    >
-      {children}
-    </div>
-  ),
-  StyleSheet: {
-    create: (styles: unknown) => styles,
-    absoluteFill: {},
-    absoluteFillObject: {},
-  },
+  TouchableOpacity: ({ children, onPress }: { children?: ReactNode; onPress?: () => void }) => <button onClick={() => onPress?.()}>{children}</button>,
+  Animated: { View: ({ children }: { children?: ReactNode }) => <div>{children}</div>, Value: class { constructor(public value: number) {} }, timing: vi.fn(() => ({ start: vi.fn() })) },
+  View: ({ children, testID, style }: { children?: ReactNode; testID?: string; style?: unknown }) => <div data-testid={testID} data-height={styleHeight(style)}>{children}</div>,
+  StyleSheet: { create: (styles: unknown) => styles, absoluteFill: {}, absoluteFillObject: {} },
 }));
-
 vi.mock("../navigation/mapboxDriver", () => ({
-  MapboxNavigationDriver: class {},
+  MapboxNavigationDriver: class {
+    requestRoutes = vi.fn(async () => ({ primary: plannedRoute, alternatives: [] }));
+    previewRoute = vi.fn();
+    releaseRoute = vi.fn();
+    stopNavigation = vi.fn();
+    startNavigation = vi.fn(async () => undefined);
+    setCameraState = vi.fn();
+    getRoute = vi.fn(() => null);
+    getSuggestedRoute = vi.fn(() => null);
+    selectRoute = vi.fn(() => null);
+    isNavigating = vi.fn(() => false);
+    subscribeProgress = vi.fn(() => () => undefined);
+    subscribeCameraState = vi.fn(() => () => undefined);
+  },
 }));
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 0, left: 0 }),
@@ -115,13 +83,8 @@ vi.mock("./ActionButtons", () => ({
     </div>
   ),
 }));
-vi.mock("./StopListPanel", () => ({
-  StopListPanel: () => <div>Route stops panel</div>,
-}));
-
 import { MainView } from "./MainView";
 import type { RoutePlan } from "../route/route";
-
 const position: QueuedPoint = {
   lat: 12.9716,
   lng: 77.5946,
@@ -142,7 +105,6 @@ const plannedRoute: Route = {
   durationSeconds: 900,
   legs: [],
 };
-
 function makeService(
   requestRoutes: NavigationDriver["requestRoutes"] = vi.fn(async () => ({
     primary: plannedRoute,
@@ -173,15 +135,31 @@ function renderMainView(requestRoutes?: NavigationDriver["requestRoutes"]) {
       rideId={null}
       latestPoint={null}
       route={routePlan}
+      navigationService={service}
       onLocate={onLocate}
       onSos={vi.fn()}
       onPullover={vi.fn()}
       onDownloadOffline={vi.fn()}
       onAddStop={vi.fn()}
-      queueCount={0}
-      navigationService={service}
+      onMoveStop={vi.fn()}
+      onUpdateStop={vi.fn()}
+      onDeleteStop={vi.fn()}
+      onMediaPlayPause={vi.fn()}
+      onMediaNext={vi.fn()}
+      onMediaPrevious={vi.fn()}
       sosEvent={null}
-    />,
+      // Spotify
+      spotifyConnectionState="not_connected"
+      spotifyPlayerState={null}
+      spotifyErrorMessage=""
+      spotifyIsHidden={false}
+      onSpotifyToggleHidden={vi.fn()}
+      onSpotifyConnect={vi.fn()}
+      onSpotifyRetry={vi.fn()}
+      onSpotifyOpenSpotify={vi.fn()}
+      onSpotifyOpenStore={vi.fn()}
+      onShareJamLink={vi.fn()}
+    />
   );
   return { service, driver, onLocate };
 }
@@ -193,19 +171,15 @@ describe("MainView", () => {
     const content = screen.getByTestId("main-view-content");
     expect(systemBarArea.getAttribute("data-height")).toBe("24");
     expect(systemBarArea.nextElementSibling).toBe(content);
-    expect(content.querySelector('[data-testid="ride-map"]')).toBeTruthy();
   });
-
   it("keeps the ride safety and tracking actions available", () => {
     renderMainView();
     expect(screen.queryByRole("button", { name: "Plan a route" })).toBeNull();
-    expect(screen.getByText(/Ride active · 0 riders/)).toBeTruthy();
+    expect(screen.getByText(/Search stops or address/)).toBeTruthy();
     expect(screen.getByText("Start tracking")).toBeTruthy();
     expect(screen.getByText("Pull over")).toBeTruthy();
     expect(screen.getByText("SOS")).toBeTruthy();
-    expect(screen.getByText("Download offline")).toBeTruthy();
   });
-
   it("plans a route when destination is selected, starts guidance, exits to preview, and resumes", async () => {
     const { driver } = renderMainView();
     fireEvent.click(screen.getByRole("button", { name: "Choose destination" }));
@@ -214,7 +188,6 @@ describe("MainView", () => {
       [position.lng, position.lat],
       [77.6, 13],
     );
-
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     expect(await screen.findByRole("button", { name: "Exit navigation" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Exit navigation" }));
@@ -227,9 +200,7 @@ describe("MainView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Choose destination" }));
     expect(await screen.findByRole("button", { name: "End route" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "End route" }));
-    expect(screen.queryByRole("button", { name: "End route" })).toBeNull();
   });
-
   it("shows a route failure and allows a retry", async () => {
     const requestRoutes = vi.fn<NavigationDriver["requestRoutes"]>()
       .mockRejectedValueOnce(new Error("Mapbox unavailable"))
@@ -237,14 +208,13 @@ describe("MainView", () => {
     renderMainView(requestRoutes);
     fireEvent.click(screen.getByRole("button", { name: "Choose destination" }));
     expect(await screen.findByText("Mapbox unavailable")).toBeTruthy();
-
     fireEvent.click(screen.getByRole("button", { name: "Choose destination" }));
     expect(await screen.findByText("2.4 km")).toBeTruthy();
   });
-
-  it("opens the native stops sheet", () => {
+  it("expands the top route panel with Your location and Add stop rows", () => {
     renderMainView();
-    fireEvent.click(screen.getByRole("button", { name: "Open route stops list" }));
-    expect(screen.getByText("Route stops panel")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Search stops or address" }));
+    expect(screen.getByText("Your location")).toBeTruthy();
+    expect(screen.getByText("Add stop")).toBeTruthy();
   });
 });

@@ -15,7 +15,7 @@ _Draft, 27 December 2026. Assumes motorcycle group rides of 2 to 30 riders, on A
 
 | Feature                  | Verdict                          | Approach                                                      |
 | ------------------------ | -------------------------------- | ------------------------------------------------------------- |
-| Navigation               | Feasible, native work needed     | Mapbox Navigation SDK behind your own React Native module     |
+| Navigation               | Feasible, native work needed     | Android: Kotlin, Jetpack Compose, Material 3, Mapbox Maps SDK and Navigation SDK directly. React Native module alternative deprecated.     |
 | Offline maps             | Feasible with Mapbox             | Download a corridor along the planned route before the ride   |
 | Live tracking and beacon | Feasible                         | WebSocket, HTTP sync fallback, on-device queue                |
 | Spectator mode           | Feasible                         | Expiring link to a web page                                   |
@@ -31,9 +31,9 @@ _Draft, 27 December 2026. Assumes motorcycle group rides of 2 to 30 riders, on A
 ## Architecture
 
 ```
-React Native app
+Android app (Kotlin, Jetpack Compose, Material 3)
   SQLite: route, offline queue, last known riders
-  Native modules: navigation, background location, media, wake word
+  Mapbox Maps SDK + Navigation SDK: map, routing, turn-by-turn, waypoint arrival
      |-- WebSocket / HTTPS --> API (NestJS, TypeScript)
      |                           |-- Postgres + PostGIS (rides, history)
      |                           |-- Redis (positions, pub/sub, tool cache)
@@ -44,7 +44,7 @@ React Native app
 Spectator web page -- HTTPS --> API (expiring link)
 ```
 
-Use a bare React Native app or Expo with a development build, since Expo Go cannot load the native modules. Keep every API secret on the server.
+Android-first with Jetpack Compose and Material 3. Keep every API secret on the server; Mapbox access token injected at build time only.
 
 ## Maps, navigation and offline
 

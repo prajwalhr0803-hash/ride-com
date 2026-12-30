@@ -132,6 +132,20 @@ export const rideMapStyles = StyleSheet.create({
     borderWidth: 3,
     borderColor: colors.foreground,
   },
+  stopMarker: {
+    width: 30,
+    height: 30,
+    borderRadius: radii.full,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: colors.foreground,
+  },
+  stopLetter: {
+    color: colors.foreground,
+    fontSize: fontSizes.sm,
+    fontWeight: "700" as const,
+  },
   navigationCameraControls: {
     position: "absolute",
     right: spacing[4],
@@ -157,19 +171,13 @@ export const rideMapStyles = StyleSheet.create({
   recenterButton: {
     position: "absolute",
     right: spacing[4],
-    minWidth: 72,
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[2],
+    width: 44,
+    height: 44,
     borderRadius: radii.full,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.card,
-    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15)",
-  },
-  recenterText: {
-    color: colors.foreground,
-    fontSize: fontSizes.sm,
-    fontWeight: "600",
+    boxShadow: "0 1px 2px rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15)",
   },
   toast: {
     position: "absolute",

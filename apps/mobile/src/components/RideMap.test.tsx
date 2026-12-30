@@ -12,30 +12,19 @@ const { setAccessTokenMock, searchPlacesMock } = vi.hoisted(() => ({
   searchPlacesMock: vi.fn(),
 }));
 
-function getStyleValue(style: unknown, property: string): unknown {
-  const candidates = Array.isArray(style) ? style : [style];
-  const match = candidates.find((candidate): candidate is Record<string, unknown> =>
-    candidate !== null && Object.prototype.toString.call(candidate) === "[object Object]" && property in candidate
-  );
-  return match?.[property];
-}
-
 vi.mock("react-native", () => ({
   ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Pressable: ({
     children,
     onPress,
     accessibilityLabel,
-    style,
   }: {
     children?: ReactNode;
     onPress?: () => void;
     accessibilityLabel?: string;
-    style?: unknown;
   }) => (
     <button
       aria-label={accessibilityLabel}
-      data-top={String(getStyleValue(style, "top"))}
       onClick={() => onPress?.()}
     >
       {children}
@@ -135,7 +124,6 @@ const position: QueuedPoint = {
 };
 
 function renderMap(props: Partial<RideMapProps> = {}) {
-  const onLocate = vi.fn(async () => true);
   const onAddStop = vi.fn();
   const { onSearchResultPress = vi.fn(), ...mapProps } = props;
   render(
@@ -148,17 +136,15 @@ function renderMap(props: Partial<RideMapProps> = {}) {
       navigationActive={false}
       cameraState="overview"
       focusedCoordinate={null}
-      stopMode={false}
-      onLocate={onLocate}
+      stops={[]}
       onRecenter={vi.fn()}
       onAlignNorth={vi.fn()}
       onAddStop={onAddStop}
       onSearchResultPress={onSearchResultPress}
-      onToggleStopMode={vi.fn()}
       {...mapProps}
     />,
   );
-  return { onLocate, onAddStop, onSearchResultPress };
+  return { onAddStop, onSearchResultPress };
 }
 
 describe("RideMap", () => {
@@ -173,8 +159,7 @@ describe("RideMap", () => {
         navigationActive={false}
         cameraState="overview"
         focusedCoordinate={null}
-        stopMode={false}
-        onLocate={vi.fn(async () => false)}
+          stops={[]}
         onRecenter={vi.fn()}
         onAlignNorth={vi.fn()}
         onAddStop={vi.fn()}
@@ -191,47 +176,16 @@ describe("RideMap", () => {
     expect(screen.getByTestId("mapview")).toBeTruthy();
   });
 
-  it("requests a one-shot GPS fix when recenter is pressed without a position", () => {
-    const { onLocate } = renderMap({ position: null });
-    const recenter = screen.getByRole("button", {
-      name: "Return to GPS location",
-    });
-    expect(recenter).toBeTruthy();
-    fireEvent.click(recenter);
-    expect(onLocate).toHaveBeenCalledOnce();
-  });
-
-  it("searches the map and sends a selected destination to route planning", async () => {
-    searchPlacesMock.mockResolvedValueOnce([
-      { label: "Brigade Road, Bengaluru", coordinate: [77.6, 12.9] },
-    ]);
-    const { onSearchResultPress } = renderMap();
-    fireEvent.change(screen.getByPlaceholderText("Search destination…"), {
-      target: { value: "Brigade Road" },
-    });
-    fireEvent.click(await screen.findByRole("button", {
-      name: "Go to Brigade Road, Bengaluru",
-    }));
-    expect(searchPlacesMock).toHaveBeenCalledWith("pk.test", "Brigade Road");
-    expect(onSearchResultPress).toHaveBeenCalledWith([77.6, 12.9]);
-  });
-
-  it("shows no results when map search fails", async () => {
-    searchPlacesMock.mockRejectedValueOnce(new Error("network down"));
-    renderMap();
-    fireEvent.change(screen.getByPlaceholderText("Search destination…"), {
-      target: { value: "Brigade Road" },
-    });
-    // Wait for debounced search to complete
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(screen.queryByRole("button", { name: "Go to Brigade Road" })).toBeNull();
-    expect(screen.getByText(/check your network and retry/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
-  });
-
-  it("adds a map pin after Add Stop mode is enabled", () => {
-    const { onAddStop } = renderMap({ stopMode: true });
+  it("adds a dropped pin as a stop in pin-drop mode", () => {
+    const { onAddStop } = renderMap({ pinDropMode: true });
     fireEvent.contextMenu(screen.getByTestId("mapview"));
-    expect(onAddStop).toHaveBeenCalledWith({ lat: 13, lng: 77.6, label: "Stop" });
+    expect(onAddStop).toHaveBeenCalledWith({ lat: 13, lng: 77.6, label: "Dropped pin" });
+  });
+
+  it("sets the destination on long-press outside pin-drop mode", () => {
+    const { onSearchResultPress, onAddStop } = renderMap();
+    fireEvent.contextMenu(screen.getByTestId("mapview"));
+    expect(onSearchResultPress).toHaveBeenCalledWith([77.6, 13]);
+    expect(onAddStop).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ComponentRef } from "react";
 import Mapbox from "@rnmapbox/maps";
 import {
@@ -11,8 +10,9 @@ import { colors, spacing } from "../design/styles";
 import type { QueuedPoint } from "../interfaces/offline";
 import type { CameraState, Coordinate } from "../navigation/navigation";
 import type { Route } from "../navigation/types";
+import type { RouteStop } from "../route/route";
+import { stopStatusColor } from "../route/route";
 import { Icon } from "./Icon";
-import { DestinationSearch } from "./DestinationSearch";
 import { rideMapStyles } from "./RideMap.styles";
 interface RideMember {
   userId: string;
@@ -30,15 +30,16 @@ export interface RideMapProps {
   cameraState: CameraState;
   navigationControlsTop?: number;
   focusedCoordinate: Coordinate | null;
-  stopMode: boolean;
-  onLocate: () => Promise<boolean>;
+  stops: RouteStop[];
+  pinDropMode?: boolean;
   onRecenter: () => void;
   onAlignNorth: () => void;
   onAddStop: (input: { lat: number; lng: number; label?: string }) => void;
   onSearchResultPress: (coordinate: Coordinate) => void;
-  onToggleStopMode?: () => void;
 }
-/** Full-bleed Mapbox map with destination search, member markers and route preview. */
+/** Full-bleed Mapbox map with member/stop markers. Route search lives in
+ *  RouteSearchPanel (top overlay); long-press sets destination or drops
+ *  a stop pin in pin-drop mode. */
 export function RideMap({
   accessToken,
   position,
@@ -49,25 +50,22 @@ export function RideMap({
   cameraState,
   navigationControlsTop = spacing[2] + 104,
   focusedCoordinate,
-  stopMode,
-  onLocate,
+  pinDropMode = false,
+  stops,
   onRecenter,
   onAlignNorth,
   onAddStop,
   onSearchResultPress,
 }: RideMapProps) {
   const camera = useRef<ComponentRef<typeof Mapbox.Camera>>(null);
-  const insets = useSafeAreaInsets();
   const [waitingForPosition, setWaitingForPosition] = useState(false);
-  const [userScrolled, setUserScrolled] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [toastMessage, setToastMessage] = useState("");
-  const [toastVisible, setToastVisible] = useState(false);
-  const toastTimer = useRef<NodeJS.Timeout | null>(null);
-  const centerOnCoordinate = useCallback((coordinate: Coordinate) => {
+
+  const [deviceHeading, setDeviceHeading] = useState(0);
+  const centerOnCoordinate = useCallback((coordinate: Coordinate, bearing?: number) => {
     camera.current?.setCamera({
       centerCoordinate: coordinate,
       zoomLevel: 15,
+      ...(bearing !== undefined ? { bearing } : {}),
       animationDuration: 450,
     });
   }, []);
@@ -78,6 +76,14 @@ export function RideMap({
     centerOnCoordinate([position.lng, position.lat]);
     setWaitingForPosition(false);
   }, [centerOnCoordinate, position, waitingForPosition]);
+  useEffect(() => {
+    if (position?.headingDeg !== undefined && position.headingDeg >= 0) setDeviceHeading(position.headingDeg);
+  }, [position]);
+  useEffect(() => {
+    if (cameraState === "following" && position && position.headingDeg !== undefined && position.headingDeg >= 0) {
+      centerOnCoordinate([position.lng, position.lat], deviceHeading);
+    }
+  }, [cameraState, deviceHeading, position, centerOnCoordinate]);
   useEffect(() => {
     if (focusedCoordinate) centerOnCoordinate(focusedCoordinate);
   }, [centerOnCoordinate, focusedCoordinate]);
@@ -94,43 +100,8 @@ export function RideMap({
   }
   const routeDestination =
     destination ?? route?.geometry.coordinates.at(-1) ?? null;
-  const recenter = () => {
-    if (position) {
-      centerOnCoordinate([position.lng, position.lat]);
-      return;
-    }
-    setWaitingForPosition(true);
-    void onLocate().then((found) => {
-      if (!found) setWaitingForPosition(false);
-    });
-  };
-  const onMapMove = () => {
-    if (navigationActive) setUserScrolled(true);
-  };
-  const showToast = (message: string) => {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToastMessage(message); setToastVisible(true);
-    toastTimer.current = setTimeout(() => {
-      setToastVisible(false); setTimeout(() => setToastMessage(""), 300);
-      toastTimer.current = null;
-    }, 3500);
-  };
-  const handleToggleStopMode = () => { if (!stopMode) showToast("Long press on the map to add a stop"); };
-  const handleSearchChange = (text: string) => setSearchQuery(text);
   return (
     <View style={rideMapStyles.root}>
-      {!navigationActive && (
-        <DestinationSearch
-          accessToken={accessToken}
-          query={searchQuery}
-          onQueryChange={handleSearchChange}
-          onResultPress={onSearchResultPress}
-          onAddStop={stopMode ? (coordinate: Coordinate, label: string) => onAddStop({ lat: coordinate[1], lng: coordinate[0], label }) : undefined}
-          stopMode={stopMode}
-          onToggleStopMode={handleToggleStopMode}
-          onClose={() => setSearchQuery("")}
-        />
-      )}
       <Mapbox.MapView
         style={rideMapStyles.map}
         styleURL={Mapbox.StyleURL.Street}
@@ -138,13 +109,12 @@ export function RideMap({
         onLongPress={(feature) => {
           const [longitude, latitude] = feature.geometry.coordinates;
           if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return;
-          if (stopMode) {
-            onAddStop({ lat: latitude, lng: longitude, label: "Stop" });
+          if (pinDropMode) {
+            onAddStop({ lat: latitude, lng: longitude, label: "Dropped pin" });
           } else {
             onSearchResultPress([longitude, latitude]);
           }
         }}
-        onRegionDidChange={onMapMove}
       >
         <Mapbox.Camera
           ref={camera}
@@ -162,6 +132,19 @@ export function RideMap({
           >
             <View style={rideMapStyles.memberMarker}>
               <View style={rideMapStyles.memberCore} />
+            </View>
+          </Mapbox.PointAnnotation>
+        ))}
+        {stops.map((stop, index) => (
+          <Mapbox.PointAnnotation
+            key={stop.id}
+            id={`stop-${stop.id}`}
+            coordinate={[stop.lng, stop.lat]}
+          >
+            <View style={[rideMapStyles.stopMarker, { backgroundColor: stopStatusColor(stop) }]}>
+              <Text style={rideMapStyles.stopLetter}>
+                {stop.status === "done" ? "✓" : stop.priority === "urgent" ? "!" : String(index + 1)}
+              </Text>
             </View>
           </Mapbox.PointAnnotation>
         ))}
@@ -221,27 +204,6 @@ export function RideMap({
               </>
             )}
           </Pressable>
-        </View>
-      )}
-      {(!navigationActive || userScrolled) && (
-        <Pressable
-          testID="recenter-button"
-          accessibilityRole="button"
-          accessibilityLabel={
-            waitingForPosition ? "Waiting for GPS location" : "Return to GPS location"
-          }
-          accessibilityState={{ busy: waitingForPosition }}
-          onPress={recenter}
-          style={[rideMapStyles.recenterButton, { bottom: 110 + insets.bottom }]}
-        >
-          <Text style={rideMapStyles.recenterText}>
-            {waitingForPosition ? "Locating…" : "GPS"}
-          </Text>
-        </Pressable>
-      )}
-      {toastMessage && (
-        <View style={[rideMapStyles.toast, { bottom: 70 + insets.bottom, opacity: toastVisible ? 1 : 0 }]}>
-          <Text style={rideMapStyles.toastText}>{toastMessage}</Text>
         </View>
       )}
     </View>

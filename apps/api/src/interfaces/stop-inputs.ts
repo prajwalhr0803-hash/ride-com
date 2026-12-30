@@ -8,6 +8,8 @@ export interface CreateStopInput {
   type: string;
   /** Map provider place id, when the stop comes from search results. */
   placeId?: string;
+  /** Rider-facing stop name, e.g. "Tea break". Falls back to type. */
+  label?: string;
 }
 
 /** One stop on a ride. */
@@ -17,6 +19,8 @@ export interface StopOutput {
   /** Map provider place id, when the stop comes from search results. */
   placeId: string | null;
   type: string;
+  /** Rider-facing stop name. */
+  label: string;
   lat: number;
   lng: number;
   /** User id of the rider who added the stop. */

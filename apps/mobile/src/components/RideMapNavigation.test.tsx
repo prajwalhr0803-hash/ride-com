@@ -151,8 +151,7 @@ function mapWithRoute(
       cameraState="overview"
       navigationControlsTop={0}
       focusedCoordinate={null}
-      stopMode={false}
-      onLocate={vi.fn(async () => false)}
+      stops={[]}
       onRecenter={vi.fn()}
       onAlignNorth={vi.fn()}
       onAddStop={vi.fn()}

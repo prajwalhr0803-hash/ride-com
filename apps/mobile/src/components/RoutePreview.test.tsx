@@ -11,65 +11,75 @@ vi.mock("react-native", () => ({
   Pressable: ({
     children,
     onPress,
+    accessibilityLabel,
   }: {
     children?: ReactNode;
     onPress?: () => void;
-  }) => <button onClick={() => onPress?.()}>{children}</button>,
+    accessibilityLabel?: string;
+  }) => <button aria-label={accessibilityLabel} onClick={() => onPress?.()}>{children}</button>,
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   StyleSheet: { create: (styles: unknown) => styles },
 }));
 vi.mock("./Icon", () => ({ Icon: () => null }));
 
-import type { Route } from "../navigation/types";
-import { RoutePreview } from "./RoutePreview";
+import { RoutePreview, cumulativeLegs } from "./RoutePreview";
+import type { RouteStop } from "../route/route";
 
-const route: Route = {
-  id: "route-1",
-  geometry: { type: "LineString", coordinates: [[77.5, 12.9], [77.6, 13]] },
-  distanceMeters: 2400,
-  durationSeconds: 900,
-  legs: [],
-};
+const stops: RouteStop[] = [
+  { id: "s1", type: "custom", lat: 12.98, lng: 77.6, label: "Stop three", order: 0, priority: "urgent", status: "pending", due: "09:00" },
+  { id: "s2", type: "custom", lat: 13.0, lng: 77.65, label: "Stop two", order: 1, priority: "normal", status: "pending" },
+];
+const origin = { lat: 12.97, lng: 77.59 };
 
 function renderPreview(overrides: Partial<ComponentProps<typeof RoutePreview>> = {}) {
   return render(
     <RoutePreview
-      route={route}
-      suggestedRoute={null}
-      timeSavedSeconds={0}
-      hasNavigated={false}
-      onStart={vi.fn()}
-      onEnd={vi.fn()}
-      onAcceptSuggestion={vi.fn()}
-      onRejectSuggestion={vi.fn()}
+      stops={stops}
+      origin={origin}
+      orderMode="fastest"
+      onOrderModeChange={vi.fn()}
+      onEditStops={vi.fn()}
+      onStartNavigation={vi.fn()}
       {...overrides}
     />,
   );
 }
 
 describe("RoutePreview", () => {
-  it("shows the route distance and estimated arrival", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 0, 1, 18, 0));
+  it("shows total, ordered stops with ETA/distance, and start actions", () => {
     renderPreview();
-    expect(screen.getByText("2.4 km")).toBeTruthy();
-    expect(screen.getByText("ETA 6:15 PM")).toBeTruthy();
+    expect(screen.getByText("Route preview")).toBeTruthy();
+    expect(screen.getByText(/Total:/)).toBeTruthy();
+    expect(screen.getByText("1 ! Stop three")).toBeTruthy();
+    expect(screen.getByText("2 Stop two")).toBeTruthy();
+    expect(screen.getAllByText(/ETA .* · /).length).toBe(2);
+    expect(screen.getByRole("button", { name: /Start navigation/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Edit stops/ })).toBeTruthy();
   });
 
-  it("lets a rider accept an alternative or keep the current route", () => {
-    const accept = vi.fn();
-    const reject = vi.fn();
-    renderPreview({
-      suggestedRoute: { ...route, id: "route-2", durationSeconds: 600 },
-      onAcceptSuggestion: accept,
-      onRejectSuggestion: reject,
-    });
+  it("toggles between Fastest and Keep my order", () => {
+    const onOrderModeChange = vi.fn();
+    renderPreview({ onOrderModeChange });
+    fireEvent.click(screen.getByRole("button", { name: "Keep my order" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fastest" }));
+    expect(onOrderModeChange).toHaveBeenCalledWith("manual");
+    expect(onOrderModeChange).toHaveBeenCalledWith("fastest");
+  });
 
-    expect(screen.getByText("Saves 5 min")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Accept suggestion" }));
-    fireEvent.click(screen.getByRole("button", { name: "Keep current route" }));
-    expect(accept).toHaveBeenCalledOnce();
-    expect(reject).toHaveBeenCalledOnce();
+  it("calls edit/start handlers", () => {
+    const onEditStops = vi.fn();
+    const onStartNavigation = vi.fn();
+    renderPreview({ onEditStops, onStartNavigation });
+    fireEvent.click(screen.getByRole("button", { name: /Edit stops/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Start navigation/ }));
+    expect(onEditStops).toHaveBeenCalledOnce();
+    expect(onStartNavigation).toHaveBeenCalledOnce();
+  });
+
+  it("cumulativeLegs grows monotonically from the origin", () => {
+    const legs = cumulativeLegs(stops, origin);
+    expect(legs[0].cumulativeMeters).toBeGreaterThan(0);
+    expect(legs[1].cumulativeMeters).toBeGreaterThan(legs[0].cumulativeMeters);
   });
 });

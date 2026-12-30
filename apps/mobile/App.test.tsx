@@ -55,6 +55,12 @@ vi.mock("./src/auth/useGoogleIdToken", () => ({
     ready: true, promptAsync: async () => onIdToken("google-id-token"),
   }),
 }));
+vi.mock("expo-linking", () => ({
+  Linking: {
+    sendIntent: vi.fn(),
+    openURL: vi.fn(),
+  },
+}));
 vi.mock("./src/utils/offlineStore", () => ({
   QueueStore: class {
     init() {}
@@ -130,11 +136,8 @@ vi.mock("react-native", () => ({
       {children}
     </button>
   ),
-  StyleSheet: {
-    create: (styles: unknown) => styles,
-    absoluteFill: {},
-    absoluteFillObject: {},
-  },
+  Animated: { View: ({ children }: { children?: ReactNode }) => <div>{children}</div>, Value: class { constructor(public value: number) {} }, timing: vi.fn(() => ({ start: vi.fn() })) },
+  StyleSheet: { create: (styles: unknown) => styles, absoluteFill: {}, absoluteFillObject: {} },
 }));
 vi.mock("expo-status-bar", () => ({
   StatusBar: () => <span data-testid="status-bar" />,
@@ -194,7 +197,7 @@ async function renderToRideShell() {
     { target: { value: "ABC123" } },
   );
   fireEvent.click(screen.getByText("Create a ride"));
-  expect(await screen.findByText(/GPS · 12\.97160, 77\.59460/)).toBeTruthy();
+  expect(await screen.findByText(/12\.97160, 77\.59460/)).toBeTruthy();
 }
 describe("App", () => {
   it("shows the login screen before anything else", () => {
@@ -203,19 +206,17 @@ describe("App", () => {
   });
   it("automatically tracks a ride", async () => {
     await renderToRideShell();
-    expect(await screen.findByText(/GPS · 12\.97160, 77\.59460/)).toBeTruthy();
+    expect(await screen.findByText(/12\.97160, 77\.59460/)).toBeTruthy();
     expect(screen.getByTestId("status-bar")).toBeTruthy();
   });
-
-  it("recenter requests and displays a one-shot GPS position", async () => {
+  it("displays the GPS position once tracking starts", async () => {
     await renderToRideShell();
-    fireEvent.click(screen.getByRole("button", { name: "Return to GPS location" }));
-    expect(await screen.findByText(/GPS · 12\.97160, 77\.59460/)).toBeTruthy();
+    expect(await screen.findByText(/12\.97160, 77\.59460/)).toBeTruthy();
+    expect(screen.getByText("Gps")).toBeTruthy();
   });
-
   it("pullover sends the latest fix to the ride", async () => {
     await renderToRideShell();
-    expect(await screen.findByText(/GPS ·/)).toBeTruthy();
+    expect(await screen.findByText(/12\.97160, 77\.59460/)).toBeTruthy();
     fireEvent.click(screen.getByText("Pull over"));
     expect(await screen.findByText(/Pullover sent/)).toBeTruthy();
   });
@@ -223,7 +224,7 @@ describe("App", () => {
   it("reports a network failure when pullover cannot be sent", async () => {
     shouldFailPullover.value = true;
     await renderToRideShell();
-    expect(await screen.findByText(/GPS ·/)).toBeTruthy();
+    expect(await screen.findByText(/12\.97160, 77\.59460/)).toBeTruthy();
     fireEvent.click(screen.getByText("Pull over"));
     expect(
       await screen.findByText("Pull-over failed — check your network and retry."),
@@ -232,7 +233,7 @@ describe("App", () => {
 
   it("sos sends immediately on press", async () => {
     await renderToRideShell();
-    expect(await screen.findByText(/GPS ·/)).toBeTruthy();
+    expect(await screen.findByText(/12\.97160, 77\.59460/)).toBeTruthy();
     fireEvent.click(screen.getByText("SOS"));
     await screen.findByText(/SOS sent/);
   });

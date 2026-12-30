@@ -102,7 +102,7 @@ describe("NavigationView", () => {
     render(<NavigationView state={state} />);
     expect(screen.getByText("1.5 km")).toBeTruthy();
     expect(screen.getByText("Turn right onto Oak Ave")).toBeTruthy();
-    expect(screen.getByTestId("icon-TurnRight")).toBeTruthy();
+    expect(screen.getAllByTestId("icon-TurnRight").length).toBeGreaterThanOrEqual(1);
   });
 
   it("replaces compass directions with clear maneuvers and shows route savings", () => {

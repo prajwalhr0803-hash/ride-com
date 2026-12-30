@@ -12,6 +12,11 @@ export type TurnDirection =
   | "sharp_right"
   | "right"
   | "slight_right"
+  | "merge"
+  | "fork_left"
+  | "fork_right"
+  | "exit_ramp"
+  | "roundabout"
   | "arrive";
 
 /** One turn instruction from the navigation engine. */

@@ -70,7 +70,7 @@ export class PulloverService {
       headingDeg: input.headingDeg,
       accuracyM: input.accuracyM,
     };
-    this.liveTrackingGateway.server.to(rideId).emit("pullover", eventPayload);
+    this.liveTrackingGateway.server?.to(rideId).emit("pullover", eventPayload);
 
     return {
       eventId: event.id,

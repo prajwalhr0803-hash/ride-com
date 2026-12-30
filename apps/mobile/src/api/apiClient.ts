@@ -27,6 +27,7 @@ export interface Stop {
   rideId: string;
   placeId: string | null;
   type: string;
+  label?: string;
   lat: number;
   lng: number;
   addedBy: string;
@@ -39,6 +40,7 @@ export interface CreateStopInput {
   lng: number;
   type: string;
   placeId?: string;
+  label?: string;
 }
 
 type FetchFn = typeof fetch;
@@ -65,9 +67,11 @@ export class ApiClient {
     return this.post(`/rides/${rideId}/join`, token, {});
   }
 
-  /** Join an existing ride by invite code name instead of UUID. */
-  async joinByCode(token: string, joinCode: string): Promise<unknown> {
-    return this.post("/rides/join-by-code", token, { joinCode });
+  /** Join an existing ride by invite code name instead of UUID.
+   *  Server returns the membership row, which carries the ride UUID —
+   *  every other ride endpoint (sos/pullover/stops/sync) keys off it. */
+  async joinByCode(token: string, joinCode: string): Promise<{ rideId: string }> {
+    return this.post<{ rideId: string }>("/rides/join-by-code", token, { joinCode });
   }
 
   /** Send batched offline-queued points to POST /rides/{id}/sync. */

@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, fontSizes, radii, spacing } from "../design/styles";
 import { NavigationView } from "../navigation/NavigationView";
 import type { NavigationState, Route } from "../navigation/types";
-import { RoutePreview } from "./RoutePreview";
 
 interface RideNavigationPanelProps {
   state: NavigationState;
@@ -13,6 +12,7 @@ interface RideNavigationPanelProps {
   riderCount: number;
   planning: boolean;
   hasNavigated: boolean;
+  loading: boolean;
   onStart: () => void;
   onExit: () => void;
   onEnd: () => void;
@@ -20,9 +20,9 @@ interface RideNavigationPanelProps {
   onRejectSuggestion: () => void;
 }
 
-/** Shows route preview actions or active turn-by-turn guidance controls.
- *  Destination search lives in the map header (Google Maps UX — no separate
- *  "Plan a route" button needed). */
+/** Shows single-destination route summary actions or active guidance.
+ *  Multi-stop preview lives in RoutePreview (wireframe flow).
+ *  Destination search lives in the map header (Google Maps UX). */
 export function RideNavigationPanel({
   state,
   active,
@@ -32,6 +32,7 @@ export function RideNavigationPanel({
   riderCount,
   planning,
   hasNavigated,
+  loading,
   onStart,
   onExit,
   onEnd,
@@ -67,16 +68,41 @@ export function RideNavigationPanel({
 
   if (route) {
     return (
-      <RoutePreview
-        route={route}
-        suggestedRoute={suggestedRoute}
-        timeSavedSeconds={timeSavedSeconds}
-        hasNavigated={hasNavigated}
-        onStart={onStart}
-        onEnd={onEnd}
-        onAcceptSuggestion={onAcceptSuggestion}
-        onRejectSuggestion={onRejectSuggestion}
-      />
+      <View style={styles.routePanel}>
+        <View style={styles.summary}>
+          <Text style={styles.distance}>{formatDistance(route.distanceMeters)}</Text>
+          <View style={styles.metrics}>
+            <Text style={styles.eta}>{`ETA ${formatArrivalTime(route.durationSeconds)}`}</Text>
+            <Text style={styles.secondary}>{formatDuration(route.durationSeconds)}</Text>
+            {timeSavedSeconds !== 0 && (
+              <Text style={styles.saving}>{formatDifference(timeSavedSeconds)}</Text>
+            )}
+          </View>
+        </View>
+        <View style={styles.actions}>
+          <Pressable accessibilityRole="button" onPress={onStart} disabled={loading} style={styles.primaryButton}>
+            <Text style={styles.primaryButtonText}>{loading ? "Starting…" : hasNavigated ? "Resume" : "Start"}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={onEnd} style={styles.secondaryButton}>
+            <Text style={styles.secondaryButtonText}>End route</Text>
+          </Pressable>
+        </View>
+        {suggestedRoute && (
+          <View testID="route-suggestion" style={styles.suggestion}>
+            <Text style={styles.suggestionTitle}>Suggested alternative</Text>
+            <Text style={styles.secondary}>{`ETA ${formatArrivalTime(suggestedRoute.durationSeconds)}`}</Text>
+            <Text style={styles.secondary}>{formatDifference(route.durationSeconds - suggestedRoute.durationSeconds)}</Text>
+            <View style={styles.actions}>
+              <Pressable accessibilityRole="button" onPress={onAcceptSuggestion} style={styles.primaryButton}>
+                <Text style={styles.primaryButtonText}>Accept suggestion</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={onRejectSuggestion} style={styles.secondaryButton}>
+                <Text style={styles.secondaryButtonText}>Keep current route</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+      </View>
     );
   }
 
@@ -95,10 +121,24 @@ const styles = StyleSheet.create({
   guidance: { gap: spacing[2] },
   routePanel: {
     padding: spacing[4],
+    gap: spacing[3],
     borderRadius: radii.xl,
     backgroundColor: colors.card,
     boxShadow: "0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3)",
   },
+  summary: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
+  distance: { color: colors.foreground, fontSize: fontSizes["2xl"], fontWeight: "700" },
+  metrics: { alignItems: "flex-end", gap: spacing[1] },
+  eta: { color: colors.foreground, fontSize: fontSizes.base, fontWeight: "700" },
+  secondary: { color: colors.mutedForeground, fontSize: fontSizes.sm },
+  saving: { color: colors.primary, fontSize: fontSizes.sm, fontWeight: "600" },
+  suggestion: { gap: spacing[1], padding: spacing[3], borderRadius: radii.lg, backgroundColor: colors.secondary },
+  suggestionTitle: { color: colors.foreground, fontSize: fontSizes.sm, fontWeight: "700" },
+  primaryButton: {
+    minHeight: 48, flex: 1, alignItems: "center", justifyContent: "center",
+    paddingHorizontal: spacing[3], borderRadius: radii.full, backgroundColor: colors.primary,
+  },
+  primaryButtonText: { color: colors.primaryForeground, fontSize: fontSizes.sm, fontWeight: "700" },
   rideStatus: {
     alignSelf: "flex-start",
     color: colors.foreground,
@@ -139,3 +179,24 @@ const styles = StyleSheet.create({
   },
   promptText: { flex: 1, color: colors.foreground, fontSize: fontSizes.sm },
 });
+
+function formatDistance(meters: number): string {
+  return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
+}
+
+function formatDuration(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours} hr ${minutes % 60} min` : `${minutes} min`;
+}
+
+function formatArrivalTime(seconds: number): string {
+  return new Date(Date.now() + seconds * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+function formatDifference(seconds: number): string {
+  const minutes = Math.round(Math.abs(seconds) / 60);
+  if (seconds > 0) return `Saves ${minutes} min`;
+  if (seconds < 0) return `${minutes} min slower`;
+  return "Same estimated time";
+}
