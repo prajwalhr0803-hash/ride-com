@@ -73,16 +73,6 @@ vi.mock("./RideMap", () => ({
     </div>
   ),
 }));
-vi.mock("./ActionButtons", () => ({
-  ActionButtons: () => (
-    <div>
-      <span>Start tracking</span>
-      <span>Pull over</span>
-      <span>SOS</span>
-      <span>Download offline</span>
-    </div>
-  ),
-}));
 import { MainView } from "./MainView";
 import type { RoutePlan } from "../route/route";
 const position: QueuedPoint = {
@@ -137,13 +127,14 @@ function renderMainView(requestRoutes?: NavigationDriver["requestRoutes"]) {
       route={routePlan}
       navigationService={service}
       onLocate={onLocate}
-      onSos={vi.fn()}
-      onPullover={vi.fn()}
-      onDownloadOffline={vi.fn()}
       onAddStop={vi.fn()}
       onMoveStop={vi.fn()}
       onUpdateStop={vi.fn()}
       onDeleteStop={vi.fn()}
+      onSetStopStatus={vi.fn()}
+      onSos={vi.fn()}
+      onPullover={vi.fn()}
+      onCopyViewerLink={vi.fn()}
       onMediaPlayPause={vi.fn()}
       onMediaNext={vi.fn()}
       onMediaPrevious={vi.fn()}
@@ -153,12 +144,10 @@ function renderMainView(requestRoutes?: NavigationDriver["requestRoutes"]) {
       spotifyPlayerState={null}
       spotifyErrorMessage=""
       spotifyIsHidden={false}
-      onSpotifyToggleHidden={vi.fn()}
-      onSpotifyConnect={vi.fn()}
+            onSpotifyConnect={vi.fn()}
       onSpotifyRetry={vi.fn()}
       onSpotifyOpenSpotify={vi.fn()}
       onSpotifyOpenStore={vi.fn()}
-      onShareJamLink={vi.fn()}
     />
   );
   return { service, driver, onLocate };
@@ -172,13 +161,13 @@ describe("MainView", () => {
     expect(systemBarArea.getAttribute("data-height")).toBe("24");
     expect(systemBarArea.nextElementSibling).toBe(content);
   });
-  it("keeps the ride safety and tracking actions available", () => {
+  it("keeps the route panel and music card available, with no bottom action bar", () => {
     renderMainView();
     expect(screen.queryByRole("button", { name: "Plan a route" })).toBeNull();
     expect(screen.getByText(/Search stops or address/)).toBeTruthy();
-    expect(screen.getByText("Start tracking")).toBeTruthy();
-    expect(screen.getByText("Pull over")).toBeTruthy();
-    expect(screen.getByText("SOS")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pull over" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "SOS" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect Spotify" })).toBeTruthy();
   });
   it("plans a route when destination is selected, starts guidance, exits to preview, and resumes", async () => {
     const { driver } = renderMainView();

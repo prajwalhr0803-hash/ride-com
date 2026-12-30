@@ -108,6 +108,19 @@ describe("ApiClient", () => {
     expect(init.headers.Authorization).toBe("Bearer tok");
   });
 
+  it("createShare POSTs to the ride's shares endpoint", async () => {
+    const fetchFn = mockFetch({ id: "share-1", token: "raw-token", expiresAt: "2026-12-30T08:00:00Z" });
+    const client = new ApiClient("http://api.test", fetchFn);
+
+    const out = await client.createShare("tok", "ride-1");
+
+    expect(out).toEqual({ id: "share-1", token: "raw-token", expiresAt: "2026-12-30T08:00:00Z" });
+    const [url, init] = (fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(url).toBe("http://api.test/rides/ride-1/shares");
+    expect(init.method).toBe("POST");
+    expect(init.headers.Authorization).toBe("Bearer tok");
+  });
+
   it("addStop POSTs a stop with the rider's position", async () => {
     const fetchFn = mockFetch({ id: "s1", rideId: "ride-1", placeId: null, type: "food", lat: 1, lng: 2, addedBy: "u1", createdAt: 1000 });
     const client = new ApiClient("http://api.test", fetchFn);

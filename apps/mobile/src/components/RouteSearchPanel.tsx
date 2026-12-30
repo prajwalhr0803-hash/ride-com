@@ -1,7 +1,7 @@
 /** Google-Maps-style route panel pinned to the top of the map (no drawer):
  *  Your location → stops → + Add stop → destination, one shared search
  *  field, results applied to the active field, inline preview + Start. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { colors } from "../design/styles";
 import type { Coordinate } from "../navigation/navigation";
@@ -33,6 +33,8 @@ interface RouteSearchPanelProps {
   onUpdateStop: (id: string, patch: { label: string; due?: string; priority: StopPriority }) => void;
   onDeleteStop: (id: string) => void;
   onStartNavigation: () => void;
+  /** Bump to force-collapse the panel (navigation started / leg planned). */
+  collapseKey?: number;
 }
 
 export function RouteSearchPanel({
@@ -40,12 +42,20 @@ export function RouteSearchPanel({
   recentSearches, destinationLabel, onAddStopCandidate, onDestinationSelect,
   onClearDestination, onDropPinRequest, onMoveStop, onUpdateStop, onDeleteStop,
   onStartNavigation,
+  collapseKey = 0,
 }: RouteSearchPanelProps) {
   const styles = StyleSheet.create(routeSearchPanelStyles);
   const [expanded, setExpanded] = useState(false);
   const [activeField, setActiveField] = useState<ActiveField>("destination");
   const [query, setQuery] = useState("");
   const { results, loading, complete, error, retry } = usePlaceSearch(accessToken, expanded ? query : "");
+
+  useEffect(() => {
+    if (collapseKey > 0) {
+      setExpanded(false);
+      setQuery("");
+    }
+  }, [collapseKey]);
 
   const applyCandidate = (candidate: StopCandidate, coordinate: Coordinate) => {
     if (activeField === "destination") {

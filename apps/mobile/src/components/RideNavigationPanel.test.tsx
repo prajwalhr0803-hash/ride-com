@@ -102,6 +102,13 @@ describe("RideNavigationPanel", () => {
     expect(screen.getByText("Turn guidance")).toBeTruthy();
   });
 
+  it("offers a manual Arrived action during guidance when wired", () => {
+    const onArrived = vi.fn();
+    renderPanel({ active: true, onArrived });
+    fireEvent.click(screen.getByRole("button", { name: "Arrived at stop" }));
+    expect(onArrived).toHaveBeenCalledOnce();
+  });
+
   it("shows progress while a selected destination is being routed", () => {
     renderPanel({ route: null, planning: true });
     expect(screen.getByText("Finding route…")).toBeTruthy();

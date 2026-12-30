@@ -20,14 +20,16 @@ export default function App() {
     route,
     tracking,
     handleLocate,
-    handleSos,
-    handlePullover,
-    handleDownloadOffline,
     handleAddStop,
     handleMoveStop,
     handleUpdateStop,
     handleDeleteStop,
+    handleSetStopStatus,
+    handleSos,
+    handlePullover,
+    handleCopyViewerLink,
     actionStatus,
+    actionStatusKind,
     packStatus,
     queueCount,
     promptAsync,
@@ -41,13 +43,11 @@ export default function App() {
     handleMediaPlayPause,
     handleMediaNext,
     handleMediaPrevious,
-    handleShareJamLink,
     // Spotify
     spotifyConnectionState,
     spotifyPlayerState,
     spotifyErrorMessage,
     spotifyIsHidden,
-    onSpotifyToggleHidden,
     onSpotifyConnect,
     onSpotifyRetry,
     onSpotifyOpenSpotify,
@@ -120,13 +120,14 @@ export default function App() {
           latestPoint={latestPoint}
           route={route}
           onLocate={handleLocate}
-          onSos={handleSos}
-          onPullover={handlePullover}
-          onDownloadOffline={handleDownloadOffline}
           onAddStop={handleAddStop}
           onMoveStop={handleMoveStop}
           onUpdateStop={handleUpdateStop}
           onDeleteStop={handleDeleteStop}
+          onSetStopStatus={handleSetStopStatus}
+          onSos={handleSos}
+          onPullover={handlePullover}
+          onCopyViewerLink={handleCopyViewerLink}
           onMediaPlayPause={handleMediaPlayPause}
           onMediaNext={handleMediaNext}
           onMediaPrevious={handleMediaPrevious}
@@ -135,16 +136,15 @@ export default function App() {
           spotifyPlayerState={spotifyPlayerState}
           spotifyErrorMessage={spotifyErrorMessage}
           spotifyIsHidden={spotifyIsHidden}
-          onSpotifyToggleHidden={onSpotifyToggleHidden}
           onSpotifyConnect={onSpotifyConnect}
           onSpotifyRetry={onSpotifyRetry}
           onSpotifyOpenSpotify={onSpotifyOpenSpotify}
           onSpotifyOpenStore={onSpotifyOpenStore}
           spotifyTrackInfoAccessGranted={spotifyTrackInfoAccessGranted}
           onSpotifyShowTrackInfoAccess={onSpotifyShowTrackInfoAccess}
-          onShareJamLink={() => void handleShareJamLink("")}
           error={error}
           actionStatus={actionStatus}
+          actionStatusKind={actionStatusKind}
           packStatus={packStatus}
           queueCount={queueCount}
           sosEvent={sosEvent}

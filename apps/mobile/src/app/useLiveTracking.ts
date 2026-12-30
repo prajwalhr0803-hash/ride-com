@@ -17,15 +17,18 @@ interface UseLiveTrackingProps {
   latestPoint: QueuedPoint | null;
 }
 
+export interface MemberAlertEvent {
+  userId: string;
+  userName: string;
+  lat: number;
+  lng: number;
+  triggeredAt: number;
+}
+
 export interface UseLiveTrackingReturn {
   members: RideMember[];
-  sosEvent: {
-    userId: string;
-    userName: string;
-    lat: number;
-    lng: number;
-    triggeredAt: number;
-  } | null;
+  sosEvent: MemberAlertEvent | null;
+  pulloverEvent: MemberAlertEvent | null;
 }
 
 /** WebSocket live tracking: joins the ride room and broadcasts/receives
@@ -36,13 +39,8 @@ export function useLiveTracking({
   latestPoint,
 }: UseLiveTrackingProps): UseLiveTrackingReturn {
   const [members, setMembers] = useState<RideMember[]>([]);
-  const [sosEvent, setSosEvent] = useState<{
-    userId: string;
-    userName: string;
-    lat: number;
-    lng: number;
-    triggeredAt: number;
-  } | null>(null);
+  const [sosEvent, setSosEvent] = useState<MemberAlertEvent | null>(null);
+  const [pulloverEvent, setPulloverEvent] = useState<MemberAlertEvent | null>(null);
   const socketRef = useRef<Socket | null>(null);
 
   // Connect to the ride room and receive member positions.
@@ -80,12 +78,21 @@ export function useLiveTracking({
       });
     });
 
-    // Listen for SOS events from any ride member.
-    socket.on("sos", (data: { userId: string; userName: string; lat: number; lng: number; triggeredAt: number }) => {
+    // SOS from other members -> alert card. Own SOS is confirmed by the
+    // send path's toast, so ignore our own broadcast (server echoes to
+    // the whole room, sender included).
+    socket.on("sos", (data: MemberAlertEvent) => {
+      if (data.userId === session.user.id) return;
       setSosEvent(data);
       // Auto-dismiss the SOS alert after 30 seconds.
-      const timer = setTimeout(() => setSosEvent(null), 30_000);
-      return () => clearTimeout(timer);
+      setTimeout(() => setSosEvent(null), 30_000);
+    });
+
+    // Pull-over from other members -> confirmation toast in the shell.
+    socket.on("pullover", (data: MemberAlertEvent) => {
+      if (data.userId === session.user.id) return;
+      setPulloverEvent(data);
+      setTimeout(() => setPulloverEvent(null), 30_000);
     });
 
     return () => {
@@ -109,5 +116,5 @@ export function useLiveTracking({
     });
   }, [latestPoint, rideId, socketRef.current]);
 
-  return { members, sosEvent };
+  return { members, sosEvent, pulloverEvent };
 }

@@ -118,6 +118,14 @@ export function updateStop(
   };
 }
 
+/** Set one stop's status (pending/active/done/failed) in place. */
+export function setStopStatus(plan: RoutePlan, id: string, status: StopStatus): RoutePlan {
+  return {
+    ...plan,
+    stops: plan.stops.map((s) => (s.id === id ? { ...s, status } : s)),
+  };
+}
+
 /** Remove one stop and renumber the rest. */
 export function removeStop(plan: RoutePlan, id: string): RoutePlan {
   const stops = plan.stops

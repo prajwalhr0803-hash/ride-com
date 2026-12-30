@@ -18,6 +18,8 @@ interface RideNavigationPanelProps {
   onEnd: () => void;
   onAcceptSuggestion: () => void;
   onRejectSuggestion: () => void;
+  /** Manual arrival (wireframe "Arrived"): shows the stop-arrival choice. */
+  onArrived?: () => void;
 }
 
 /** Shows single-destination route summary actions or active guidance.
@@ -38,6 +40,7 @@ export function RideNavigationPanel({
   onEnd,
   onAcceptSuggestion,
   onRejectSuggestion,
+  onArrived,
 }: RideNavigationPanelProps) {
   if (active) {
     return (
@@ -61,6 +64,16 @@ export function RideNavigationPanel({
           >
             <Text style={styles.endButtonText}>End route</Text>
           </Pressable>
+          {onArrived && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Arrived at stop"
+              onPress={onArrived}
+              style={styles.arrivedButton}
+            >
+              <Text style={styles.arrivedButtonText}>Arrived</Text>
+            </Pressable>
+          )}
         </View>
       </View>
     );
@@ -176,6 +189,19 @@ const styles = StyleSheet.create({
     color: colors.destructiveForeground,
     fontSize: fontSizes.sm,
     fontWeight: "600",
+  },
+  arrivedButton: {
+    minHeight: 48,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radii.full,
+    backgroundColor: colors.success,
+  },
+  arrivedButtonText: {
+    color: colors.primaryForeground,
+    fontSize: fontSizes.sm,
+    fontWeight: "700",
   },
   promptText: { flex: 1, color: colors.foreground, fontSize: fontSizes.sm },
 });

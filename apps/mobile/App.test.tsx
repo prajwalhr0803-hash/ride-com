@@ -212,7 +212,7 @@ describe("App", () => {
   it("displays the GPS position once tracking starts", async () => {
     await renderToRideShell();
     expect(await screen.findByText(/12\.97160, 77\.59460/)).toBeTruthy();
-    expect(screen.getByText("Gps")).toBeTruthy();
+    expect(screen.getAllByText("Gps").length).toBeGreaterThan(0);
   });
   it("pullover sends the latest fix to the ride", async () => {
     await renderToRideShell();
@@ -238,10 +238,9 @@ describe("App", () => {
     await screen.findByText(/SOS sent/);
   });
 
-  it("offline button does not crash when download fails", async () => {
+  it("bottom action bar is gone, GPS recenter button is present", async () => {
     await renderToRideShell();
-    expect(() => {
-      fireEvent.click(screen.getByRole("button", { name: "Download offline" }));
-    }).not.toThrow();
+    expect(screen.queryByRole("button", { name: "Download offline" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Recenter on my location" })).toBeTruthy();
   });
 });

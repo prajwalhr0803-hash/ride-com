@@ -1,21 +1,19 @@
-/** Spotify music card — compact now-playing strip above the trip sheet.
- *  Like Google Maps' widget: Connect enables in-app playback control
- *  (media-session transport + now-playing reads); the user never has to
- *  switch to the Spotify app to pause or skip. No Spotify API is called.
- */
+/** Spotify music card — one auto-height row above the bottom edge, like
+ *  Google Maps' mini player: artwork, track text (shrinks + ellipsizes,
+ *  never clips), transport, hide. Connect enables in-app control via the
+ *  media-session module; the user never switches to the Spotify app. */
 
 import { useEffect, useState } from "react";
-import { Animated, Image, Text, TouchableOpacity, View } from "react-native";
+import { Animated, Image, Pressable, Text, View } from "react-native";
 
 import { colors } from "../design/styles";
 import { Icon } from "./Icon";
 import type { SpotifyMusicCardProps } from "../interfaces/spotify";
-import { ON_SPOTIFY_GREEN, spotifyMusicCardStyles } from "./SpotifyMusicCard.styles";
+import { ON_SPOTIFY_GREEN, spotifyMusicCardStyles as styles } from "./SpotifyMusicCard.styles";
 
 export function SpotifyMusicCard({
   navigationActive,
   isHidden,
-  onToggleHidden,
   onConnect,
   onRetry,
   onOpenStore,
@@ -51,180 +49,181 @@ export function SpotifyMusicCard({
     return () => loop.stop();
   }, [isConnecting]);
 
-  const hasTrack = playerState?.track != null;
-  const isCompact = navigationActive || compact;
-
-  const cardHeight = isCompact ? 56 : 96;
   const track = playerState?.track;
+  const hasTrack = track != null;
+  const isCompact = navigationActive || compact;
   const isPaused = playerState?.isPaused ?? true;
   const canSkipNext = playerState?.playbackRestrictions?.canSkipNext ?? true;
   const canSkipPrevious = playerState?.playbackRestrictions?.canSkipPrevious ?? true;
-  const showFullControls = isConnected && !isCompact;
-  const showInlineTransport = isConnected && isCompact && hasTrack;
 
-  const transport = (small: boolean) => (
-    <>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Previous track"
-        accessibilityState={{ disabled: !canSkipPrevious }}
-        onPress={onMediaPrevious}
-        disabled={!canSkipPrevious}
-        style={[small ? spotifyMusicCardStyles.controlButtonSmall : spotifyMusicCardStyles.controlButton, !canSkipPrevious && spotifyMusicCardStyles.controlButtonDisabled]}
-      >
-        <Icon name="SkipPrevious" size={20} color={!canSkipPrevious ? colors.mutedForeground : colors.foreground} />
-      </TouchableOpacity>
-      <TouchableOpacity
+  const transportButton = (
+    label: string,
+    icon: "SkipPrevious" | "SkipNext",
+    onPress?: () => void,
+    disabled = false,
+  ) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.transportButton,
+        disabled && styles.transportButtonDisabled,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Icon name={icon} size={24} color={disabled ? colors.mutedForeground : colors.foreground} />
+    </Pressable>
+  );
+
+  const transport = (
+    <View style={styles.transport}>
+      {!isCompact && transportButton("Previous track", "SkipPrevious", onMediaPrevious, !canSkipPrevious)}
+      <Pressable
         accessibilityRole="button"
         accessibilityLabel={isPaused ? "Play" : "Pause"}
         onPress={onMediaPlayPause}
-        style={small ? spotifyMusicCardStyles.playPauseButtonSmall : spotifyMusicCardStyles.playPauseButton}
+        style={({ pressed }) => [styles.playPauseButton, pressed && styles.pressed]}
       >
-        <Icon name={isPaused ? "Play" : "Pause"} size={small ? 20 : 24} color={ON_SPOTIFY_GREEN} />
-      </TouchableOpacity>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Next track"
-        accessibilityState={{ disabled: !canSkipNext }}
-        onPress={onMediaNext}
-        disabled={!canSkipNext}
-        style={[small ? spotifyMusicCardStyles.controlButtonSmall : spotifyMusicCardStyles.controlButton, !canSkipNext && spotifyMusicCardStyles.controlButtonDisabled]}
-      >
-        <Icon name="SkipNext" size={20} color={!canSkipNext ? colors.mutedForeground : colors.foreground} />
-      </TouchableOpacity>
-    </>
+        <Icon name={isPaused ? "Play" : "Pause"} size={28} color={ON_SPOTIFY_GREEN} />
+      </Pressable>
+      {transportButton("Next track", "SkipNext", onMediaNext, !canSkipNext)}
+    </View>
   );
 
-  return (
-    <View style={spotifyMusicCardStyles.container}>
-      {isHidden ? null : (
-        <Animated.View style={[spotifyMusicCardStyles.card, { height: cardHeight, opacity: anim }]}>
-          <View style={spotifyMusicCardStyles.header}>
-            <View style={spotifyMusicCardStyles.headerContent}>
-              {isConnecting && (
-                <View>
-                  <Text style={spotifyMusicCardStyles.stateTitle}>Connecting to Spotify…</Text>
-                  <View style={spotifyMusicCardStyles.connectingBar}>
-                    <Animated.View
-                      style={[
-                        spotifyMusicCardStyles.connectingBarFill,
-                        { transform: [{ scaleX: progress }] },
-                      ]}
-                    />
-                  </View>
-                </View>
-              )}
-              {isIdle && (
-                <View style={spotifyMusicCardStyles.nowPlayingRow}>
-                  <View style={spotifyMusicCardStyles.spotifyBadge}>
-                    <Icon name="Spotify" size={22} color={ON_SPOTIFY_GREEN} />
-                  </View>
-                  <View style={spotifyMusicCardStyles.trackInfo}>
-                    <Text style={spotifyMusicCardStyles.stateTitle}>Spotify</Text>
-                    <Text style={spotifyMusicCardStyles.stateSub}>Control playback here — no app-switching</Text>
-                  </View>
-                </View>
-              )}
-              {isNotInstalled && (
-                <View style={spotifyMusicCardStyles.trackInfo}>
-                  <Text style={spotifyMusicCardStyles.stateTitle}>Spotify isn't installed</Text>
-                  <Text style={spotifyMusicCardStyles.stateSub}>Install Spotify to control music during the ride.</Text>
-                </View>
-              )}
-              {isError && (
-                <View style={spotifyMusicCardStyles.trackInfo}>
-                  <Text style={spotifyMusicCardStyles.stateTitle}>Couldn't connect to Spotify</Text>
-                  <Text style={spotifyMusicCardStyles.stateSub}>{errorMessage || "Check Spotify is signed in, then try again."}</Text>
-                </View>
-              )}
-              {isConnected && !hasTrack && (
-                <View style={spotifyMusicCardStyles.trackInfo}>
-                  <Text style={spotifyMusicCardStyles.stateTitle}>Connected to Spotify</Text>
-                  <Text style={spotifyMusicCardStyles.stateSub}>
-                    {trackInfoAccessGranted ? "Nothing playing right now" : "Playback controls are live"}
-                  </Text>
-                </View>
-              )}
-              {isConnected && hasTrack && (
-                <View style={spotifyMusicCardStyles.nowPlayingRow}>
-                  {track?.imageUri ? (
-                    <Image source={{ uri: track.imageUri }} style={spotifyMusicCardStyles.artwork} />
-                  ) : (
-                    <View style={spotifyMusicCardStyles.artworkPlaceholder}>
-                      <Icon name="MusicNote" size={24} color={colors.mutedForeground} />
-                    </View>
-                  )}
-                  <View style={spotifyMusicCardStyles.trackInfo}>
-                    <Text style={spotifyMusicCardStyles.trackName} numberOfLines={1}>{track?.name}</Text>
-                    <Text style={spotifyMusicCardStyles.trackArtist} numberOfLines={1}>{track?.artist}</Text>
-                  </View>
-                </View>
-              )}
-            </View>
+  if (isHidden) return <View style={styles.container} />;
 
-            <View style={spotifyMusicCardStyles.headerActions}>
-              {showInlineTransport && transport(true)}
-              {isNotInstalled && (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="Open Spotify store"
-                  onPress={onOpenStore}
-                  style={spotifyMusicCardStyles.stateButton}
-                >
-                  <Text style={spotifyMusicCardStyles.stateButtonText}>Get Spotify</Text>
-                </TouchableOpacity>
-              )}
-              {isError && (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="Retry"
-                  onPress={onRetry}
-                  style={spotifyMusicCardStyles.stateButton}
-                >
-                  <Text style={spotifyMusicCardStyles.stateButtonText}>Retry</Text>
-                </TouchableOpacity>
-              )}
-              {isConnecting && (
-                <View style={[spotifyMusicCardStyles.connectButton, spotifyMusicCardStyles.connectButtonDisabled]}>
-                  <Text style={spotifyMusicCardStyles.connectButtonText}>Connecting…</Text>
+  return (
+    <View style={styles.container}>
+      <Animated.View style={[styles.card, { opacity: anim }]}>
+        <View style={styles.row}>
+          {isIdle && (
+            <>
+              <View style={styles.spotifyBadge}>
+                <Icon name="Spotify" size={24} color={ON_SPOTIFY_GREEN} />
+              </View>
+              <View style={styles.textBlock}>
+                <Text style={styles.stateTitle} numberOfLines={1} ellipsizeMode="tail">Spotify</Text>
+                <Text style={styles.stateSub} numberOfLines={1} ellipsizeMode="tail">
+                  Control playback here — no app-switching
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Connect Spotify"
+                onPress={onConnect}
+                style={({ pressed }) => [styles.connectButton, pressed && styles.pressed]}
+              >
+                <Text style={styles.connectButtonText}>Connect</Text>
+              </Pressable>
+            </>
+          )}
+
+          {isConnecting && (
+            <>
+              <View style={styles.spotifyBadge}>
+                <Icon name="Spotify" size={24} color={ON_SPOTIFY_GREEN} />
+              </View>
+              <View style={styles.textBlock}>
+                <Text style={styles.stateTitle} numberOfLines={1} ellipsizeMode="tail">Connecting to Spotify…</Text>
+                <View style={styles.connectingBar}>
+                  <Animated.View
+                    style={[styles.connectingBarFill, { transform: [{ scaleX: progress }] }]}
+                  />
+                </View>
+              </View>
+              <View style={[styles.connectButton, styles.connectButtonDisabled]}>
+                <Text style={styles.connectButtonText}>Connecting…</Text>
+              </View>
+            </>
+          )}
+
+          {isNotInstalled && (
+            <>
+              <View style={styles.textBlock}>
+                <Text style={styles.stateTitle} numberOfLines={2}>Spotify isn't installed</Text>
+                <Text style={styles.stateSub} numberOfLines={2}>
+                  Install Spotify to control music during the ride.
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open Spotify store"
+                onPress={onOpenStore}
+                style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}
+              >
+                <Text style={styles.outlineButtonText}>Get Spotify</Text>
+              </Pressable>
+            </>
+          )}
+
+          {isError && (
+            <>
+              <View style={styles.textBlock}>
+                <Text style={styles.stateTitle} numberOfLines={1} ellipsizeMode="tail">Couldn't connect to Spotify</Text>
+                <Text style={styles.stateSub} numberOfLines={2}>
+                  {errorMessage || "Check Spotify is signed in, then try again."}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Retry"
+                onPress={onRetry}
+                style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}
+              >
+                <Text style={styles.outlineButtonText}>Retry</Text>
+              </Pressable>
+            </>
+          )}
+
+          {isConnected && hasTrack && (
+            <>
+              {track.imageUri ? (
+                <Image source={{ uri: track.imageUri }} style={styles.artwork} />
+              ) : (
+                <View style={styles.artworkPlaceholder}>
+                  <Icon name="MusicNote" size={24} color={ON_SPOTIFY_GREEN} />
                 </View>
               )}
-              {isIdle && (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="Connect Spotify"
-                  onPress={onConnect}
-                  style={spotifyMusicCardStyles.connectButton}
-                >
-                  <Text style={spotifyMusicCardStyles.connectButtonText}>Connect</Text>
-                </TouchableOpacity>
-              )}
-              {isConnected && !hasTrack && !trackInfoAccessGranted && onShowTrackInfoAccess && (
-                <TouchableOpacity
+              <View style={styles.textBlock}>
+                <Text style={styles.trackName} numberOfLines={1} ellipsizeMode="tail">{track.name}</Text>
+                <Text style={styles.trackArtist} numberOfLines={1} ellipsizeMode="tail">{track.artist}</Text>
+              </View>
+              {transport}
+            </>
+          )}
+
+          {isConnected && !hasTrack && (
+            <>
+              <View style={styles.spotifyBadge}>
+                <Icon name="Spotify" size={24} color={ON_SPOTIFY_GREEN} />
+              </View>
+              <View style={styles.textBlock}>
+                <Text style={styles.stateTitle} numberOfLines={1} ellipsizeMode="tail">Connected to Spotify</Text>
+                <Text style={styles.stateSub} numberOfLines={1} ellipsizeMode="tail">
+                  {trackInfoAccessGranted
+                    ? "Nothing playing right now"
+                    : "Controls work — allow access for track names"}
+                </Text>
+              </View>
+              {!trackInfoAccessGranted && onShowTrackInfoAccess && (
+                <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Show track names"
                   onPress={onShowTrackInfoAccess}
-                  style={spotifyMusicCardStyles.trackInfoButton}
+                  style={({ pressed }) => [styles.trackInfoButton, pressed && styles.pressed]}
                 >
-                  <Text style={spotifyMusicCardStyles.trackInfoButtonText}>Show track names</Text>
-                </TouchableOpacity>
+                  <Text style={styles.trackInfoButtonText}>Show track names</Text>
+                </Pressable>
               )}
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Hide music card"
-                onPress={onToggleHidden}
-                style={spotifyMusicCardStyles.closeButton}
-              >
-                <Icon name="Close" size={16} color={colors.mutedForeground} />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {showFullControls && (
-            <View style={spotifyMusicCardStyles.controlsRow}>{transport(false)}</View>
+              {transport}
+            </>
           )}
-        </Animated.View>
-      )}
+
+        </View>
+      </Animated.View>
     </View>
   );
 }

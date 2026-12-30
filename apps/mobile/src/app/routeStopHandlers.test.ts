@@ -52,6 +52,14 @@ describe("createRouteStopHandlers", () => {
     expect(setError).toHaveBeenCalledWith("Could not add stop.");
   });
 
+  it("sets stop status for sequential navigation", () => {
+    const { handlers, setRoute } = makeHandlers();
+    handlers.handleSetStopStatus("s1", "done");
+    const updater = setRoute.mock.calls[0][0] as (prev: RoutePlan) => RoutePlan;
+    const base: RoutePlan = { start: null, end: null, stops: [{ id: "s1", lat: 1, lng: 2, label: "S", type: "custom", order: 0, priority: "normal", status: "active" }] };
+    expect(updater(base).stops[0].status).toBe("done");
+  });
+
   it("updates, deletes and reorders stops locally", () => {
     const { handlers, setRoute } = makeHandlers();
     handlers.handleUpdateStop("s1", { label: "New", due: "10:00", priority: "urgent" });

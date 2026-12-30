@@ -10,9 +10,11 @@ import {
   MAX_INTERMEDIATE_STOPS,
   removeStop,
   reorderStops,
+  setStopStatus,
   updateStop,
   type RoutePlan,
   type StopPriority,
+  type StopStatus,
 } from "../route/route";
 
 export interface RouteStopInput {
@@ -90,5 +92,9 @@ export function createRouteStopHandlers(deps: RouteStopHandlerDeps) {
     setActionStatus("Stop removed.");
   };
 
-  return { handleAddStop, handleMoveStop, handleUpdateStop, handleDeleteStop };
+  const handleSetStopStatus = (id: string, status: StopStatus) => {
+    setRoute((prev) => setStopStatus(prev, id, status));
+  };
+
+  return { handleAddStop, handleMoveStop, handleUpdateStop, handleDeleteStop, handleSetStopStatus };
 }

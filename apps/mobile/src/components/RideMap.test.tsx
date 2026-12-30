@@ -125,6 +125,7 @@ const position: QueuedPoint = {
 
 function renderMap(props: Partial<RideMapProps> = {}) {
   const onAddStop = vi.fn();
+  const onRecenter = props.onRecenter ?? vi.fn();
   const { onSearchResultPress = vi.fn(), ...mapProps } = props;
   render(
     <RideMap
@@ -137,14 +138,14 @@ function renderMap(props: Partial<RideMapProps> = {}) {
       cameraState="overview"
       focusedCoordinate={null}
       stops={[]}
-      onRecenter={vi.fn()}
+      onRecenter={onRecenter}
       onAlignNorth={vi.fn()}
       onAddStop={onAddStop}
       onSearchResultPress={onSearchResultPress}
       {...mapProps}
     />,
   );
-  return { onAddStop, onSearchResultPress };
+  return { onAddStop, onSearchResultPress, onRecenter };
 }
 
 describe("RideMap", () => {
@@ -180,6 +181,12 @@ describe("RideMap", () => {
     const { onAddStop } = renderMap({ pinDropMode: true });
     fireEvent.contextMenu(screen.getByTestId("mapview"));
     expect(onAddStop).toHaveBeenCalledWith({ lat: 13, lng: 77.6, label: "Dropped pin" });
+  });
+
+  it("shows a GPS recenter button that recenters on the rider", () => {
+    const { onRecenter } = renderMap();
+    fireEvent.click(screen.getByRole("button", { name: "Recenter on my location" }));
+    expect(onRecenter).toHaveBeenCalledOnce();
   });
 
   it("sets the destination on long-press outside pin-drop mode", () => {

@@ -47,8 +47,6 @@ export interface SpotifyMusicCardProps {
   navigationActive: boolean;
   /** Whether the user has chosen to hide the card. */
   isHidden: boolean;
-  /** Toggle the hidden state. */
-  onToggleHidden: () => void;
   /** Called when the user taps "Connect Spotify". */
   onConnect: () => void;
   /** Called when the user taps "Retry" after an error. */

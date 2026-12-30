@@ -167,6 +167,23 @@ export function RideMap({
           </Mapbox.PointAnnotation>
         )}
       </Mapbox.MapView>
+      {position && !navigationActive && (
+        <Pressable
+          testID="gps-recenter-button"
+          accessibilityRole="button"
+          accessibilityLabel="Recenter on my location"
+          onPress={() => {
+            centerOnCoordinate([position.lng, position.lat]);
+            onRecenter();
+          }}
+          style={({ pressed }) => [
+            rideMapStyles.recenterButton,
+            pressed && { transform: [{ scale: 0.96 }] },
+          ]}
+        >
+          <Icon name="Gps" size={22} color={colors.primary} />
+        </Pressable>
+      )}
       {navigationActive && route && (
         <View
           testID="navigation-camera-controls"

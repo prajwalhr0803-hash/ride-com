@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../design/styles";
 import { rideMapChromeStyles } from "./RideMapChrome.styles";
 import type { QueuedPoint } from "../interfaces/offline";
+import type { ToastKind } from "../interfaces/actionStatus";
 import { Icon } from "./Icon";
 const styles = StyleSheet.create(rideMapChromeStyles);
 
@@ -11,6 +12,7 @@ interface RideMapChromeProps {
   position: QueuedPoint | null;
   queueCount: number;
   actionStatus: string;
+  actionStatusKind?: ToastKind;
   packStatus: string;
   error?: string;
 }
@@ -22,6 +24,7 @@ export function RideMapChrome({
   position,
   queueCount,
   actionStatus,
+  actionStatusKind = "info",
   packStatus,
   error = "",
 }: RideMapChromeProps) {
@@ -55,21 +58,26 @@ export function RideMapChrome({
         <View
           style={[
             styles.toast,
-            { bottom: 70 + insets.bottom, opacity: toastVisible ? 1 : 0 },
+            actionStatusKind === "danger" && styles.toastDanger,
+            actionStatusKind === "success" && styles.toastSuccess,
+            { bottom: 204 + insets.bottom, opacity: toastVisible ? 1 : 0 },
           ]}
         >
-          <Text style={styles.toastText}>{toastMessage}</Text>
+          <Text style={[
+            styles.toastText,
+            actionStatusKind !== "info" && styles.toastTextOnColor,
+          ]}>{toastMessage}</Text>
         </View>
       )}
       {position && (
-        <View style={[styles.gpsRow, { bottom: 150 + insets.bottom }]}>
+        <View style={[styles.gpsRow, { bottom: 300 + insets.bottom }]}>
           <Icon name="Gps" size={14} color={colors.mutedForeground} />
           <Text style={styles.gpsMeta}>
             {`${position.lat.toFixed(5)}, ${position.lng.toFixed(5)} · ±${Math.round(position.accuracyM)} m · ${Math.round(position.speedMs * 3.6)} km/h`}
           </Text>
         </View>
       )}
-      <Text style={[styles.queueMeta, { bottom: 126 + insets.bottom }]}>
+      <Text style={[styles.queueMeta, { bottom: 276 + insets.bottom }]}>
         {queueCount === 0 ? "Offline queue clear" : `${queueCount} position(s) waiting to sync`}
       </Text>
     </View>

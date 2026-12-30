@@ -126,6 +126,35 @@ describe("RouteSearchPanel", () => {
     expect(screen.getByText("Already in route")).toBeTruthy();
   });
 
+  it("force-collapses when collapseKey bumps (navigation started)", () => {
+    const { rerender } = renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Search stops or address" }));
+    expect(screen.getByText("Your location")).toBeTruthy();
+    rerender(
+      <RouteSearchPanel
+        accessToken="pk.test"
+        position={{ lat: 12.97, lng: 77.59 }}
+        stops={[]}
+        previewStops={[]}
+        orderMode="fastest"
+        onOrderModeChange={vi.fn()}
+        recentSearches={[]}
+        destinationLabel={null}
+        onAddStopCandidate={vi.fn()}
+        onDestinationSelect={vi.fn()}
+        onClearDestination={vi.fn()}
+        onDropPinRequest={vi.fn()}
+        onMoveStop={vi.fn()}
+        onUpdateStop={vi.fn()}
+        onDeleteStop={vi.fn()}
+        onStartNavigation={vi.fn()}
+        collapseKey={1}
+      />,
+    );
+    expect(screen.queryByText("Your location")).toBeNull();
+    expect(screen.getByRole("button", { name: "Search stops or address" })).toBeTruthy();
+  });
+
   it("offers drop-a-pin in add mode and clears a chosen destination", () => {
     const onDropPinRequest = vi.fn();
     const onClearDestination = vi.fn();

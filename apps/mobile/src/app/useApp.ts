@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiClient, type Session } from "../api/apiClient";
 import type { QueuedPoint } from "../interfaces/offline";
-import { emptyRoutePlan, type RoutePlan } from "../route/route";
+import { emptyRoutePlan, type RoutePlan, type StopStatus } from "../route/route";
 import { createRouteStopHandlers, type RouteStopInput, type StopPatch } from "./routeStopHandlers";
 import { downloadCorridorPack } from "../maps/offlinePacks";
 import { corridorBounds } from "../utils/offlineCorridor";
@@ -15,6 +15,8 @@ import { locationPoint } from "../utils/locationPoint";
 import { useLiveTracking } from "./useLiveTracking";
 import { clearSession, getStoredSession, initSessionStore, saveSession, type StoredSession } from "../auth/sessionStore";
 import { openSpotifyJamLink } from "../utils/mediaControls";
+import { buildViewerLink } from "../utils/viewerLink";
+import type { ToastKind } from "../interfaces/actionStatus";
 import { useSpotifyPlayer } from "./useSpotifyPlayer";
 import type {
   SpotifyConnectionState,
@@ -26,7 +28,7 @@ interface RideMember { userId: string; name: string; lat: number; lng: number; }
 export interface UseAppReturn {
   session: Session | null; persistedSession: StoredSession | null; rideId: string | null;
   busy: boolean; error: string; latestPoint: QueuedPoint | null; route: RoutePlan;
-  actionStatus: string; packStatus: string; queueCount: number; tracking: boolean;
+  actionStatus: string; actionStatusKind: ToastKind; packStatus: string; queueCount: number; tracking: boolean;
   promptAsync: ReturnType<typeof useGoogleIdToken>["promptAsync"]; ready: boolean;
   setPersistedSession: (val: StoredSession | null) => void;
   handleLogin: (idToken: string) => Promise<void>; handleLogout: () => void;
@@ -34,9 +36,11 @@ export interface UseAppReturn {
   startRideTracking: () => void; handleLocate: () => Promise<boolean>;
   handleAddStop: (input: RouteStopInput) => void; handleSos: () => void;
   handlePullover: () => void; handleDownloadOffline: () => void;
+  handleCopyViewerLink: () => void;
   handleMoveStop: (fromIndex: number, toIndex: number) => void;
   handleUpdateStop: (id: string, patch: StopPatch) => void;
   handleDeleteStop: (id: string) => void;
+  handleSetStopStatus: (id: string, status: StopStatus) => void;
   handleMediaPlayPause: () => void;
   handleMediaNext: () => void;
   handleMediaPrevious: () => void;
@@ -63,14 +67,19 @@ export function useApp(): UseAppReturn {
   const [error, setError] = useState("");
   const [latestPoint, setLatestPoint] = useState<QueuedPoint | null>(null);
   const [route, setRoute] = useState<RoutePlan>(emptyRoutePlan);
-  const [actionStatus, setActionStatus] = useState("");
+  const [actionStatus, setActionStatusState] = useState("");
+  const [actionStatusKind, setActionStatusKind] = useState<ToastKind>("info");
+  const setActionStatus = (message: string, kind: ToastKind = "info") => {
+    setActionStatusKind(kind);
+    setActionStatusState(message);
+  };
   const [packStatus, setPackStatus] = useState("");
   const [queueCount, setQueueCount] = useState(0);
   const [tracking, setTracking] = useState(false);
   // Spotify in-app player (connect stays in-app; see useSpotifyPlayer)
   const spotify = useSpotifyPlayer();
   const [spotifyIsHidden, setSpotifyIsHidden] = useState(false);
-  const { members, sosEvent } = useLiveTracking({ session, rideId, latestPoint });
+  const { members, sosEvent, pulloverEvent } = useLiveTracking({ session, rideId, latestPoint });
   const trackerRef = useRef<LocationTracker | null>(null);
   const storeRef = useRef<QueueStore | null>(null);
   const apiRef = useRef(new ApiClient(API_BASE_URL));
@@ -134,7 +143,7 @@ export function useApp(): UseAppReturn {
     }
     return trackerRef.current;
   }
-  const { handleAddStop, handleMoveStop, handleUpdateStop, handleDeleteStop } = createRouteStopHandlers({
+  const { handleAddStop, handleMoveStop, handleUpdateStop, handleDeleteStop, handleSetStopStatus } = createRouteStopHandlers({
     session, rideId, route, setRoute, setActionStatus, setError,
     addStopToApi: (token, id, input) => apiRef.current.addStop(token, id, input),
   });
@@ -175,8 +184,8 @@ export function useApp(): UseAppReturn {
     setActionStatus("Sending SOS…");
     try {
       await apiRef.current.triggerSos(session.accessToken, rideId, point);
-      setActionStatus("SOS sent to your ride group.");
-    } catch { setActionStatus("SOS failed — check connection and retry."); }
+      setActionStatus("SOS sent to your ride group.", "danger");
+    } catch { setActionStatus("SOS failed — check connection and retry.", "danger"); }
   };
   const handlePullover = async () => {
     if (!session || !rideId) { setActionStatus("Join a ride before sending pull-over."); return; }
@@ -185,8 +194,24 @@ export function useApp(): UseAppReturn {
     setActionStatus("Sending pull-over…");
     try {
       await apiRef.current.triggerPullover(session.accessToken, rideId, point);
-      setActionStatus("Pullover sent to your ride group.");
-    } catch { setActionStatus("Pull-over failed — check your network and retry."); }
+      setActionStatus("Pullover sent to your ride group.", "success");
+    } catch { setActionStatus("Pull-over failed — check your network and retry.", "danger"); }
+  };
+  useEffect(() => {
+    if (pulloverEvent) {
+      setActionStatus(`${pulloverEvent.userName} is pulling over`, "success");
+    }
+  }, [pulloverEvent]);
+
+  const handleCopyViewerLink = async () => {
+    if (!session || !rideId) { setActionStatus("Join a ride before inviting a viewer."); return; }
+    setActionStatus("Creating viewer link…");
+    try {
+      const share = await apiRef.current.createShare(session.accessToken, rideId);
+      const Clipboard = await import("expo-clipboard");
+      await Clipboard.setStringAsync(buildViewerLink(share.token));
+      setActionStatus("Viewer link copied — expires in 4 hours", "success");
+    } catch { setActionStatus("Could not create viewer link — check connection and retry.", "danger"); }
   };
   const handleDownloadOffline = async () => {
     const anchor = latestPoint ?? FALLBACK_POINT;
@@ -199,10 +224,10 @@ export function useApp(): UseAppReturn {
   };
   return {
     session, persistedSession, rideId, busy, error, latestPoint, route,
-    actionStatus, packStatus, queueCount, tracking, promptAsync, ready,
+    actionStatus, actionStatusKind, packStatus, queueCount, tracking, promptAsync, ready,
     setPersistedSession,
     handleLogin, handleLogout, handleCreateRide, handleJoinRide,
-    startRideTracking, handleLocate, handleAddStop, handleMoveStop, handleUpdateStop, handleDeleteStop, handleShareJamLink, handleSos, handlePullover,
+    startRideTracking, handleLocate, handleAddStop, handleMoveStop, handleUpdateStop, handleDeleteStop, handleSetStopStatus, handleShareJamLink, handleSos, handlePullover, handleCopyViewerLink,
     handleMediaPlayPause: spotify.playPause, handleMediaNext: spotify.next, handleMediaPrevious: spotify.previous,
     handleDownloadOffline, members, sosEvent,
     // Spotify (in-app player; connect never leaves the app)
